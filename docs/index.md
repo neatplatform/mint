@@ -4,6 +4,7 @@ Mint is a collection of small, **unopinionated** Go libraries for building
 **reliable**, **scalable**, and **observable** services:
 
   - Configuration loading
+  - PostgreSQL helpers
   - Graceful startup and shutdown
   - Health checks
   - HTTP extensions
@@ -25,6 +26,7 @@ best-in-class, battle-tested foundation for these concerns — consistently, by 
 ## Packages
 
   - [`config`](https://pkg.go.dev/github.com/neatplatform/mint/config) — config from flags, env vars, and files.
+  - [`database/pg`](https://pkg.go.dev/github.com/neatplatform/mint/database/pg) — PostgreSQL helpers for pgx: connection pool config, shared errors, and pagination.
   - [`grace`](https://pkg.go.dev/github.com/neatplatform/mint/grace) — graceful startup and shutdown.
   - [`health`](https://pkg.go.dev/github.com/neatplatform/mint/health) — readiness and liveness checks.
   - [`httpx`](https://pkg.go.dev/github.com/neatplatform/mint/httpx) — HTTP server/client extensions.
