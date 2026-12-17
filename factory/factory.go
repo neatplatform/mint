@@ -4,11 +4,15 @@ package factory
 import (
 	"fmt"
 	"math/rand"
+	"net/url"
 	"strings"
 	"time"
 )
 
 const (
+	maxUint64 = ^uint64(0)
+	maxInt64  = int64(maxUint64 >> 1)
+
 	minSliceLen = 2
 	maxSliceLen = 4
 	minMapLen   = 2
@@ -23,6 +27,70 @@ const (
 var (
 	rnd   *rand.Rand
 	chars = []byte("0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+
+	domainNames = []string{
+		"alias",
+		"bogus",
+		"demo", "dummy",
+		"example",
+		"fake", "fixture", "foobar",
+		"imitation",
+		"lorem",
+		"mock", "mockup",
+		"nonexistent", "nowhere",
+		"phony", "placeholder", "pretend",
+		"replica",
+		"sample", "sandbox", "scratch", "simulated", "staging", "stub", "surrogate", "synthetic",
+		"template", "temporary", "test", "testing", "trial",
+		"unreal",
+		"void",
+	}
+
+	domainTLDs = []string{
+		"app",
+		"biz",
+		"cloud", "co", "com",
+		"dev",
+		"email", "example",
+		"info", "io",
+		"live", "localhost",
+		"me",
+		"net", "network",
+		"online", "org",
+		"site", "space",
+		"tech", "test",
+		"web", "website",
+		"xyz",
+	}
+
+	names = []string{
+		"Aaron", "Adam", "Aisha", "Alex", "Alice", "Amelia", "Amir", "Ana", "Aria", "Aurora", "Ava",
+		"Bella", "Benjamin", "Bob", "Bruno",
+		"Caleb", "Camila", "Carlos", "Charlotte", "Chloe", "Clara",
+		"Daniel", "Darius", "David", "Diana", "Dylan",
+		"Eleanor", "Elena", "Elijah", "Ella", "Emily", "Emma", "Ethan", "Ezra",
+		"Farah", "Fatima", "Felix", "Fiona", "Freya",
+		"Gabriel", "Grace", "Gwen",
+		"Hailey", "Hana", "Hannah", "Hassan", "Henry", "Hugo",
+		"Ian", "Ines", "Isaac", "Isabella", "Ivy",
+		"Jack", "James", "Jane", "Jasmine", "John", "Jonah", "Julia",
+		"Kai", "Kamal", "Kevin", "Kiara", "Kian",
+		"Laila", "Lara", "Leo", "Liam", "Lily", "Lucas", "Luna",
+		"Madison", "Mason", "Maya", "Melika", "Mia", "Milad", "Mona",
+		"Nadia", "Naomi", "Nathan", "Nina", "Noah", "Nora",
+		"Oliver", "Olivia", "Omar", "Oscar",
+		"Paula", "Pedro", "Priya",
+		"Quinn",
+		"Rachel", "Ravi", "Reza", "Rosa", "Ryan",
+		"Samuel", "Sara", "Sarah", "Scarlett", "Sofia", "Stella",
+		"Tara", "Theo", "Thomas", "Tina",
+		"Uma",
+		"Valeria", "Victor", "Violet",
+		"Wei", "William",
+		"Xavier",
+		"Yara", "Yuki", "Yusuf",
+		"Zain", "Zara", "Zoe",
+	}
 )
 
 // init function will be only called once in runtime regardless of how many times the package is imported.
@@ -444,6 +512,26 @@ func RuneSlice() []rune {
 	return x
 }
 
+// Time generates a random time.Time value.
+func Time() time.Time {
+	nsec := rand.Int63()
+	return time.Unix(0, nsec)
+}
+
+// TimeBefore generates a random time.Time value before a given time.
+func TimeBefore(t time.Time) time.Time {
+	max := t.UnixNano()
+	nsec := rand.Int63n(max)
+	return time.Unix(0, nsec)
+}
+
+// TimeAfter generates a random time.Time value after a given time.
+func TimeAfter(t time.Time) time.Time {
+	min := t.UnixNano() + 1
+	nsec := min + rand.Int63n(maxInt64-min)
+	return time.Unix(0, nsec)
+}
+
 // Duration generates a random time.Duration value.
 func Duration() time.Duration {
 	h, m, s := rnd.Intn(100), rnd.Intn(60), rnd.Intn(60)
@@ -465,4 +553,28 @@ func DurationSlice() []time.Duration {
 	}
 
 	return x
+}
+
+// URL generates a random url.URL value.
+func URL() url.URL {
+	domainName := randPick(domainNames...)
+	domainTLD := randPick(domainTLDs...)
+	path := randPick("api", "app", "user", "team", "organization", "profile")
+	u, _ := url.Parse(fmt.Sprintf("https://%s.%s/%s", domainName, domainTLD, path))
+	return *u
+}
+
+// Name generates a random human name.
+func Name() string {
+	name := randPick(names...)
+	return name
+}
+
+// Email generates a random email address.
+func Email() string {
+	name := randPick(names...)
+	domainName := randPick(domainNames...)
+	domainTLD := randPick(domainTLDs...)
+	email := fmt.Sprintf("%s@%s.%s", name, domainName, domainTLD)
+	return email
 }

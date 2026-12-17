@@ -46,6 +46,10 @@ Do not edit generated `*.pb.go` files. Regenerate them with `make proto` in `tel
   - **Sensible defaults.** A package should work without configuration.
   - **Keep `internal/` internal.** Code that is not part of the public API goes under `internal/`.
   - **Dependencies.** Avoid adding new third-party modules. If one is needed, keep it scoped to the package that uses it.
+  - **Avoid Windows-reserved names.** Do not use `aux`, `con`, `nul`, `prn`, `com1–com9`, or `lpt1–lpt9` as a file or directory name,
+    regardless of case or extension (e.g., `aux.go`, `AUX.md`, `con.txt`).
+    Windows reserves these names, and Go's module tooling (`golang.org/x/mod/module.CheckFilePath`) rejects them on all platforms,
+    preventing the module from being downloaded or imported.
 
 ## Testing Conventions
 
