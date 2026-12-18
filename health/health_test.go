@@ -11,25 +11,57 @@ import (
 )
 
 func TestSetLogger(t *testing.T) {
-	l := new(voidLogger)
-	SetLogger(l)
+	orig := logger
+	defer func() {
+		logger = orig
+	}()
 
-	assert.Equal(t, l, logger)
+	t.Run("Nil", func(t *testing.T) {
+		SetLogger(nil)
+
+		assert.Equal(t, orig, logger)
+	})
+
+	t.Run("OK", func(t *testing.T) {
+		l := new(voidLogger)
+		SetLogger(l)
+
+		assert.Equal(t, l, logger)
+	})
 }
 
 func TestRegisterChecker(t *testing.T) {
-	c1 := new(MockChecker)
-	c2 := new(MockChecker)
+	c1 := new(SpyChecker)
+	c2 := new(SpyChecker)
 	RegisterChecker(c1, c2)
 
 	assert.Equal(t, []Checker{c1, c2}, checkers)
 }
 
 func TestSetTimeout(t *testing.T) {
-	d := 10 * time.Second
-	SetTimeout(d)
+	defer func() {
+		timeout = defaultTimeout
+	}()
 
-	assert.Equal(t, d, timeout)
+	tests := []struct {
+		name            string
+		d               time.Duration
+		expectedTimeout time.Duration
+	}{
+		{"Negative", -2 * time.Second, minTimeout},
+		{"Zero", 0, minTimeout},
+		{"BelowMin", 500 * time.Millisecond, minTimeout},
+		{"OK", time.Second, time.Second},
+		{"AboveDefault", 10 * time.Second, 10 * time.Second},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			SetTimeout(tc.d)
+
+			assert.Equal(t, tc.expectedTimeout, timeout)
+		})
+	}
 }
 
 func TestHandlerFunc(t *testing.T) {
@@ -41,13 +73,13 @@ func TestHandlerFunc(t *testing.T) {
 		{
 			name: "Successful",
 			checkers: []Checker{
-				&MockChecker{
-					HealthCheckMocks: []MockChecker_HealthCheckMock{
+				&SpyChecker{
+					CheckHealthCalls: []CheckHealthCall{
 						{OutError: nil},
 					},
 				},
-				&MockChecker{
-					HealthCheckMocks: []MockChecker_HealthCheckMock{
+				&SpyChecker{
+					CheckHealthCalls: []CheckHealthCall{
 						{OutError: nil},
 					},
 				},
@@ -57,13 +89,13 @@ func TestHandlerFunc(t *testing.T) {
 		{
 			name: "Unsuccessful",
 			checkers: []Checker{
-				&MockChecker{
-					HealthCheckMocks: []MockChecker_HealthCheckMock{
+				&SpyChecker{
+					CheckHealthCalls: []CheckHealthCall{
 						{OutError: nil},
 					},
 				},
-				&MockChecker{
-					HealthCheckMocks: []MockChecker_HealthCheckMock{
+				&SpyChecker{
+					CheckHealthCalls: []CheckHealthCall{
 						{OutError: errors.New("failed to check")},
 					},
 				},
@@ -88,35 +120,35 @@ func TestHandlerFunc(t *testing.T) {
 	}
 }
 
-// -------------------------------------------------- Mock Types --------------------------------------------------
+// -------------------------------------------------- Test Doubles --------------------------------------------------
 
 type (
-	MockChecker struct {
+	SpyChecker struct {
 		StringOutString string
 
-		HealthCheckIndex int
-		HealthCheckMocks []MockChecker_HealthCheckMock
+		CheckHealthIndex int
+		CheckHealthCalls []CheckHealthCall
 	}
 
-	MockChecker_HealthCheckMock struct {
+	CheckHealthCall struct {
 		InCtx    context.Context
 		OutError error
 	}
 )
 
-func (m *MockChecker) String() string {
-	return m.StringOutString
+func (s *SpyChecker) String() string {
+	return s.StringOutString
 }
 
-func (m *MockChecker) HealthCheck(ctx context.Context) error {
-	if m.HealthCheckIndex >= len(m.HealthCheckMocks) {
-		panic("HealthCheck called more times than expected")
+func (s *SpyChecker) CheckHealth(ctx context.Context) error {
+	if s.CheckHealthIndex >= len(s.CheckHealthCalls) {
+		panic("CheckHealth called more times than expected")
 	}
 
-	i := m.HealthCheckIndex
-	m.HealthCheckIndex++
+	i := s.CheckHealthIndex
+	s.CheckHealthIndex++
 
-	m.HealthCheckMocks[i].InCtx = ctx
+	s.CheckHealthCalls[i].InCtx = ctx
 
-	return m.HealthCheckMocks[i].OutError
+	return s.CheckHealthCalls[i].OutError
 }

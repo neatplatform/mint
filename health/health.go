@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	minTimeout     = 1 * time.Second
 	defaultTimeout = 5 * time.Second
 )
 
@@ -28,22 +29,24 @@ func init() {
 
 // Logger is a simple interface for logging.
 type Logger interface {
-	Errorf(string, ...interface{})
+	Errorf(string, ...any)
 }
 
 type voidLogger struct{}
 
-func (l *voidLogger) Errorf(string, ...interface{}) {}
+func (l *voidLogger) Errorf(string, ...any) {}
 
 // Checker is the interface for checking the health of a component.
 type Checker interface {
 	fmt.Stringer
-	HealthCheck(context.Context) error
+	CheckHealth(context.Context) error
 }
 
 // SetLogger enables logging.
 func SetLogger(l Logger) {
-	logger = l
+	if l != nil {
+		logger = l
+	}
 }
 
 // RegisterChecker registers new health checkers.
@@ -53,8 +56,13 @@ func RegisterChecker(c ...Checker) {
 
 // SetTimeout sets the timeout for health checkers.
 // If the timeout is reached, the health check is considered failed.
+// Values below 1 second are raised to 1 second.
 // The default timeout is 5 seconds.
 func SetTimeout(d time.Duration) {
+	if d < minTimeout {
+		d = minTimeout
+	}
+
 	timeout = d
 }
 
@@ -69,7 +77,7 @@ func HandlerFunc() http.HandlerFunc {
 		for _, checker := range checkers {
 			checker := checker // https://golang.org/doc/faq#closures_and_goroutines
 			group.Go(func() error {
-				err := checker.HealthCheck(ctx)
+				err := checker.CheckHealth(ctx)
 				if err != nil {
 					logger.Errorf("Error on health checking: %s: %s", checker, err)
 				}
