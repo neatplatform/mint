@@ -12,44 +12,103 @@ import (
 )
 
 func TestSetLogger(t *testing.T) {
-	l := new(voidLogger)
-	SetLogger(l)
+	orig := logger
+	defer func() {
+		logger = orig
+	}()
 
-	assert.Equal(t, l, logger)
+	t.Run("Nil", func(t *testing.T) {
+		SetLogger(nil)
+
+		assert.Equal(t, orig, logger)
+	})
+
+	t.Run("OK", func(t *testing.T) {
+		l := new(fakeLogger)
+		SetLogger(l)
+
+		assert.Equal(t, l, logger)
+	})
 }
 
 func TestRegisterClient(t *testing.T) {
-	c1 := new(MockClient)
-	c2 := new(MockClient)
+	clients = nil
+
+	c1 := new(SpyClient)
+	c2 := new(SpyClient)
 	RegisterClient(c1, c2)
 
 	assert.Equal(t, []Client{c1, c2}, clients)
 }
 
 func TestRegisterServer(t *testing.T) {
-	s1 := new(MockServer)
-	s2 := new(MockServer)
+	servers = nil
+
+	s1 := new(SpyServer)
+	s2 := new(SpyServer)
 	RegisterServer(s1, s2)
 
 	assert.Equal(t, []Server{s1, s2}, servers)
 }
 
 func TestSetMaxRetry(t *testing.T) {
-	SetMaxRetry(10)
+	defer func() {
+		maxRetry = defaultMaxRetry
+	}()
 
-	assert.Equal(t, 10, maxRetry)
+	tests := []struct {
+		name             string
+		n                int
+		expectedMaxRetry int
+	}{
+		{"Negative", -1, 0},
+		{"Zero", 0, 0},
+		{"OK", 10, 10},
+		{"Max", maxMaxRetry, maxMaxRetry},
+		{"AboveMax", maxMaxRetry + 1, maxMaxRetry},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			SetMaxRetry(tc.n)
+
+			assert.Equal(t, tc.expectedMaxRetry, maxRetry)
+		})
+	}
 }
 
 func TestSetGracePeriod(t *testing.T) {
-	d := 10 * time.Second
-	SetGracePeriod(d)
+	defer func() {
+		gracePeriod = defaultGracePeriod
+	}()
 
-	assert.Equal(t, d, gracePeriod)
+	tests := []struct {
+		name                string
+		d                   time.Duration
+		expectedGracePeriod time.Duration
+	}{
+		{"Negative", -2 * time.Second, minGracePeriod},
+		{"Zero", 0, minGracePeriod},
+		{"OK", 10 * time.Second, 10 * time.Second},
+		{"AboveDefault", time.Minute, time.Minute},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			SetGracePeriod(tc.d)
+
+			assert.Equal(t, tc.expectedGracePeriod, gracePeriod)
+		})
+	}
 }
 
 func TestConnectWithRetry(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+
 	tests := []struct {
 		name          string
+		ctx           context.Context
 		maxRetry      int
 		client        Client
 		retries       int
@@ -57,9 +116,10 @@ func TestConnectWithRetry(t *testing.T) {
 	}{
 		{
 			name:     "Successful",
+			ctx:      context.Background(),
 			maxRetry: 2,
-			client: &MockClient{
-				ConnectMocks: []MockClient_ConnectMock{
+			client: &SpyClient{
+				ConnectCalls: []ConnectCall{
 					{OutError: nil},
 				},
 			},
@@ -68,9 +128,10 @@ func TestConnectWithRetry(t *testing.T) {
 		},
 		{
 			name:     "NoRetryLeft",
+			ctx:      context.Background(),
 			maxRetry: 2,
-			client: &MockClient{
-				ConnectMocks: []MockClient_ConnectMock{
+			client: &SpyClient{
+				ConnectCalls: []ConnectCall{
 					{OutError: errors.New("failed to connect")},
 				},
 			},
@@ -79,9 +140,10 @@ func TestConnectWithRetry(t *testing.T) {
 		},
 		{
 			name:     "SuccessfulAfterRetury",
+			ctx:      context.Background(),
 			maxRetry: 2,
-			client: &MockClient{
-				ConnectMocks: []MockClient_ConnectMock{
+			client: &SpyClient{
+				ConnectCalls: []ConnectCall{
 					{OutError: errors.New("failed to connect")},
 					{OutError: errors.New("failed to connect")},
 					{OutError: nil},
@@ -90,6 +152,18 @@ func TestConnectWithRetry(t *testing.T) {
 			retries:       2,
 			expectedError: nil,
 		},
+		{
+			name:     "ContextCancelled",
+			ctx:      canceled,
+			maxRetry: 2,
+			client: &SpyClient{
+				ConnectCalls: []ConnectCall{
+					{OutError: errors.New("failed to connect")},
+				},
+			},
+			retries:       2,
+			expectedError: errors.New("failed to connect"),
+		},
 	}
 
 	for _, tc := range tests {
@@ -97,7 +171,7 @@ func TestConnectWithRetry(t *testing.T) {
 			logger = new(voidLogger)
 			maxRetry = tc.maxRetry
 
-			err := connectWithRetry(tc.client, tc.retries)
+			err := connectWithRetry(tc.ctx, tc.client, tc.retries)
 
 			assert.Equal(t, tc.expectedError, err)
 		})
@@ -105,69 +179,96 @@ func TestConnectWithRetry(t *testing.T) {
 }
 
 func TestTerminateGracefully(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+
 	tests := []struct {
-		name          string
-		clients       []Client
-		servers       []Server
-		termServers   bool
-		expectedError error
+		name           string
+		clients        []Client
+		servers        []Server
+		ctx            context.Context
+		serversStarted bool
+		expectedError  error
 	}{
 		{
 			name: "ClientError",
 			clients: []Client{
-				&MockClient{
-					DisconnectMocks: []MockClient_DisconnectMock{
+				&SpyClient{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: errors.New("failed to disconnect")},
 					},
 				},
 			},
 			servers: []Server{
-				&MockServer{
-					ShutdownMocks: []MockServer_ShutdownMock{
+				&SpyServer{
+					ShutdownCalls: []ShutdownCall{
 						{OutError: nil},
 					},
 				},
 			},
-			termServers:   true,
-			expectedError: errors.New("failed to disconnect"),
+			ctx:            context.Background(),
+			serversStarted: true,
+			expectedError:  errors.New("failed to disconnect"),
 		},
 		{
 			name: "ServerError",
 			clients: []Client{
-				&MockClient{
-					DisconnectMocks: []MockClient_DisconnectMock{
+				&SpyClient{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: nil},
 					},
 				},
 			},
 			servers: []Server{
-				&MockServer{
-					ShutdownMocks: []MockServer_ShutdownMock{
+				&SpyServer{
+					ShutdownCalls: []ShutdownCall{
 						{OutError: errors.New("failed to shutdown")},
 					},
 				},
 			},
-			termServers:   true,
-			expectedError: errors.New("failed to shutdown"),
+			ctx:            context.Background(),
+			serversStarted: true,
+			expectedError:  errors.New("failed to shutdown"),
 		},
 		{
-			name: "ClientAndServerSuccessful",
+			name: "ContextCancelled",
 			clients: []Client{
-				&MockClient{
-					DisconnectMocks: []MockClient_DisconnectMock{
+				&SpyClient{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: nil},
 					},
 				},
 			},
 			servers: []Server{
-				&MockServer{
-					ShutdownMocks: []MockServer_ShutdownMock{
+				&SpyServer{
+					ShutdownCalls: []ShutdownCall{
 						{OutError: nil},
 					},
 				},
 			},
-			termServers:   true,
-			expectedError: nil,
+			ctx:            canceled,
+			serversStarted: true,
+			expectedError:  nil,
+		},
+		{
+			name: "ClientAndServerSuccessful",
+			clients: []Client{
+				&SpyClient{
+					DisconnectCalls: []DisconnectCall{
+						{OutError: nil},
+					},
+				},
+			},
+			servers: []Server{
+				&SpyServer{
+					ShutdownCalls: []ShutdownCall{
+						{OutError: nil},
+					},
+				},
+			},
+			ctx:            context.Background(),
+			serversStarted: true,
+			expectedError:  nil,
 		},
 	}
 
@@ -179,7 +280,7 @@ func TestTerminateGracefully(t *testing.T) {
 			maxRetry = 1
 			gracePeriod = time.Second
 
-			err := terminateGracefully(tc.termServers)
+			err := terminateGracefully(tc.ctx, tc.serversStarted)
 
 			assert.Equal(t, tc.expectedError, err)
 		})
@@ -191,70 +292,101 @@ func TestStartAndWait(t *testing.T) {
 		name         string
 		clients      []Client
 		servers      []Server
+		ctx          context.Context
+		cancel       bool
 		signal       os.Signal
 		expectedCode int
 	}{
 		{
 			name: "ClientFailsToConnect",
 			clients: []Client{
-				&MockClient{
-					ConnectMocks: []MockClient_ConnectMock{
+				&SpyClient{
+					ConnectCalls: []ConnectCall{
 						{OutError: errors.New("failed to connect")},
 					},
-					DisconnectMocks: []MockClient_DisconnectMock{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: nil},
 					},
 				},
 			},
 			servers:      []Server{},
+			ctx:          context.Background(),
 			expectedCode: errorCode,
 		},
 		{
 			name: "ServerFailsToListen",
 			clients: []Client{
-				&MockClient{
-					ConnectMocks: []MockClient_ConnectMock{
+				&SpyClient{
+					ConnectCalls: []ConnectCall{
 						{OutError: nil},
 					},
-					DisconnectMocks: []MockClient_DisconnectMock{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: nil},
 					},
 				},
 			},
 			servers: []Server{
-				&MockServer{
-					ListenAndServeMocks: []MockServer_ListenAndServeMock{
+				&SpyServer{
+					ListenAndServeCalls: []ListenAndServeCall{
 						{OutError: errors.New("failed to listen")},
 					},
-					ShutdownMocks: []MockServer_ShutdownMock{
+					ShutdownCalls: []ShutdownCall{
 						{OutError: nil},
 					},
 				},
 			},
+			ctx:          context.Background(),
 			expectedCode: errorCode,
+		},
+		{
+			name: "ContextCancelled",
+			clients: []Client{
+				&SpyClient{
+					ConnectCalls: []ConnectCall{
+						{OutError: nil},
+					},
+					DisconnectCalls: []DisconnectCall{
+						{OutError: nil},
+					},
+				},
+			},
+			servers: []Server{
+				&SpyServer{
+					ListenAndServeCalls: []ListenAndServeCall{
+						{OutError: nil},
+					},
+					ShutdownCalls: []ShutdownCall{
+						{OutError: nil},
+					},
+				},
+			},
+			ctx:          context.Background(),
+			cancel:       true,
+			expectedCode: successCode,
 		},
 		{
 			name: "SuccessfulGracefulTermination",
 			clients: []Client{
-				&MockClient{
-					ConnectMocks: []MockClient_ConnectMock{
+				&SpyClient{
+					ConnectCalls: []ConnectCall{
 						{OutError: nil},
 					},
-					DisconnectMocks: []MockClient_DisconnectMock{
+					DisconnectCalls: []DisconnectCall{
 						{OutError: nil},
 					},
 				},
 			},
 			servers: []Server{
-				&MockServer{
-					ListenAndServeMocks: []MockServer_ListenAndServeMock{
+				&SpyServer{
+					ListenAndServeCalls: []ListenAndServeCall{
 						{OutError: nil},
 					},
-					ShutdownMocks: []MockServer_ShutdownMock{
+					ShutdownCalls: []ShutdownCall{
 						{OutError: nil},
 					},
 				},
 			},
+			ctx:          context.Background(),
 			signal:       syscall.SIGTERM,
 			expectedCode: successCode,
 		},
@@ -272,6 +404,16 @@ func TestStartAndWait(t *testing.T) {
 			proc, err := os.FindProcess(os.Getpid())
 			assert.NoError(t, err)
 
+			ctx, cancel := context.WithCancel(tc.ctx)
+			defer cancel()
+
+			if tc.cancel {
+				go func() {
+					time.Sleep(50 * time.Millisecond)
+					cancel()
+				}()
+			}
+
 			if tc.signal != nil {
 				go func() {
 					time.Sleep(50 * time.Millisecond)
@@ -279,109 +421,117 @@ func TestStartAndWait(t *testing.T) {
 				}()
 			}
 
-			code := StartAndWait()
+			code := StartAndWait(ctx)
 
 			assert.Equal(t, tc.expectedCode, code)
 		})
 	}
 }
 
-// -------------------------------------------------- Mock Types --------------------------------------------------
+// -------------------------------------------------- Test Doubles --------------------------------------------------
+
+type fakeLogger struct{}
+
+func (l *fakeLogger) Infof(string, ...any)  {}
+func (l *fakeLogger) Errorf(string, ...any) {}
 
 type (
-	MockClient struct {
+	SpyClient struct {
 		StringOutString string
 
 		ConnectIndex int
-		ConnectMocks []MockClient_ConnectMock
+		ConnectCalls []ConnectCall
 
 		DisconnectIndex int
-		DisconnectMocks []MockClient_DisconnectMock
+		DisconnectCalls []DisconnectCall
 	}
 
-	MockClient_ConnectMock struct {
+	ConnectCall struct {
+		InCtx    context.Context
 		OutError error
 	}
 
-	MockClient_DisconnectMock struct {
+	DisconnectCall struct {
 		InCtx    context.Context
 		OutError error
 	}
 )
 
-func (m *MockClient) String() string {
-	return m.StringOutString
+func (s *SpyClient) String() string {
+	return s.StringOutString
 }
 
-func (m *MockClient) Connect() error {
-	if m.ConnectIndex >= len(m.ConnectMocks) {
+func (s *SpyClient) Connect(ctx context.Context) error {
+	if s.ConnectIndex >= len(s.ConnectCalls) {
 		panic("Connect called more times than expected")
 	}
 
-	i := m.ConnectIndex
-	m.ConnectIndex++
+	i := s.ConnectIndex
+	s.ConnectIndex++
 
-	return m.ConnectMocks[i].OutError
+	s.ConnectCalls[i].InCtx = ctx
+
+	return s.ConnectCalls[i].OutError
 }
 
-func (m *MockClient) Disconnect(ctx context.Context) error {
-	if m.DisconnectIndex >= len(m.DisconnectMocks) {
+func (s *SpyClient) Disconnect(ctx context.Context) error {
+	if s.DisconnectIndex >= len(s.DisconnectCalls) {
 		panic("Disconnect called more times than expected")
 	}
 
-	i := m.DisconnectIndex
-	m.DisconnectIndex++
+	i := s.DisconnectIndex
+	s.DisconnectIndex++
 
-	m.DisconnectMocks[i].InCtx = ctx
+	s.DisconnectCalls[i].InCtx = ctx
 
-	return m.DisconnectMocks[i].OutError
+	return s.DisconnectCalls[i].OutError
 }
 
 type (
-	MockServer struct {
+	SpyServer struct {
 		StringOutString string
 
 		ListenAndServeIndex int
-		ListenAndServeMocks []MockServer_ListenAndServeMock
+		ListenAndServeCalls []ListenAndServeCall
 
 		ShutdownIndex int
-		ShutdownMocks []MockServer_ShutdownMock
+		ShutdownCalls []ShutdownCall
 	}
 
-	MockServer_ListenAndServeMock struct {
+	ListenAndServeCall struct {
 		OutError error
 	}
 
-	MockServer_ShutdownMock struct {
+	ShutdownCall struct {
 		InCtx    context.Context
 		OutError error
 	}
 )
 
-func (m *MockServer) String() string {
-	return m.StringOutString
+func (s *SpyServer) String() string {
+	return s.StringOutString
 }
 
-func (m *MockServer) ListenAndServe() error {
-	if m.ListenAndServeIndex >= len(m.ListenAndServeMocks) {
+func (s *SpyServer) ListenAndServe() error {
+	if s.ListenAndServeIndex >= len(s.ListenAndServeCalls) {
 		panic("ListenAndServe called more times than expected")
 	}
 
-	i := m.ListenAndServeIndex
-	m.ListenAndServeIndex++
+	i := s.ListenAndServeIndex
+	s.ListenAndServeIndex++
 
-	return m.ListenAndServeMocks[i].OutError
+	return s.ListenAndServeCalls[i].OutError
 }
 
-func (m *MockServer) Shutdown(ctx context.Context) error {
-	if m.ShutdownIndex >= len(m.ShutdownMocks) {
+func (s *SpyServer) Shutdown(ctx context.Context) error {
+	if s.ShutdownIndex >= len(s.ShutdownCalls) {
 		panic("Shutdown called more times than expected")
 	}
 
-	i := m.ShutdownIndex
-	m.ShutdownIndex++
+	i := s.ShutdownIndex
+	s.ShutdownIndex++
 
-	m.ShutdownMocks[i].InCtx = ctx
+	s.ShutdownCalls[i].InCtx = ctx
 
-	return m.ShutdownMocks[i].OutError
+	return s.ShutdownCalls[i].OutError
 }

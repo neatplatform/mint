@@ -13,9 +13,13 @@ import (
 )
 
 const (
-	successCode        = 0
-	errorCode          = 1
-	defaultMaxRetry    = 5
+	successCode = 0
+	errorCode   = 1
+
+	defaultMaxRetry = 5
+	maxMaxRetry     = 10
+
+	minGracePeriod     = 10 * time.Second
 	defaultGracePeriod = 30 * time.Second
 )
 
@@ -37,19 +41,19 @@ func init() {
 
 // Logger is a simple interface for logging.
 type Logger interface {
-	Infof(string, ...interface{})
-	Errorf(string, ...interface{})
+	Infof(string, ...any)
+	Errorf(string, ...any)
 }
 
 type voidLogger struct{}
 
-func (l *voidLogger) Infof(string, ...interface{})  {}
-func (l *voidLogger) Errorf(string, ...interface{}) {}
+func (l *voidLogger) Infof(string, ...any)  {}
+func (l *voidLogger) Errorf(string, ...any) {}
 
 // Client represents a dependency that connects on startup and disconnects during shutdown.
 type Client interface {
 	fmt.Stringer
-	Connect() error
+	Connect(context.Context) error
 	Disconnect(context.Context) error
 }
 
@@ -62,7 +66,9 @@ type Server interface {
 
 // SetLogger enables logging.
 func SetLogger(l Logger) {
-	logger = l
+	if l != nil {
+		logger = l
+	}
 }
 
 // RegisterClient registers clients to connect on startup and disconnect during shutdown.
@@ -76,15 +82,27 @@ func RegisterServer(s ...Server) {
 }
 
 // SetMaxRetry sets the maximum number of client connection retries.
+// Zero disables retries. Values below 0 are treated as 0, and values above 10 are capped at 10.
 // The default is 5.
 func SetMaxRetry(n int) {
+	switch {
+	case n < 0:
+		n = 0
+	case n > maxMaxRetry:
+		n = maxMaxRetry
+	}
+
 	maxRetry = n
 }
 
 // SetGracePeriod sets how long shutdown can take for servers and clients.
 // If the grace period expires, the process terminates ungracefully.
-// The default is 30 seconds.
+// Values below 10 seconds are raised to 10 seconds.
 func SetGracePeriod(d time.Duration) {
+	if d < minGracePeriod {
+		d = minGracePeriod
+	}
+
 	gracePeriod = d
 }
 
@@ -97,10 +115,11 @@ func pow2(exponent int) int {
 }
 
 // connectWithRetry tries to run a connect function successfully with exponential backoff.
+// It stops retrying if the context is cancelled.
 //
 //	Example: with maxRetry = 5 --> 0s, 1s, 2s, 4s, 8s, 16s
-func connectWithRetry(c Client, retries int) error {
-	err := c.Connect()
+func connectWithRetry(ctx context.Context, c Client, retries int) error {
+	err := c.Connect(ctx)
 	if err == nil {
 		logger.Infof("Client connected successfully: %s", c)
 		return nil
@@ -114,17 +133,32 @@ func connectWithRetry(c Client, retries int) error {
 	logger.Infof("Retrying connecting client: %s", c)
 	factor := pow2(maxRetry - retries)
 	backoff := time.Duration(factor) * time.Second
-	time.Sleep(backoff)
-	return connectWithRetry(c, retries-1)
+
+	timer := time.NewTimer(backoff)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		logger.Errorf("Stopped retrying to connect client: %s: %s", c, ctx.Err())
+		return err
+	case <-timer.C:
+	}
+
+	return connectWithRetry(ctx, c, retries-1)
 }
 
-func terminateGracefully(termServers bool) error {
+// terminateGracefully shuts down servers (if serversStarted is true) and disconnects clients.
+func terminateGracefully(ctx context.Context, serversStarted bool) error {
 	group := new(errgroup.Group)
-	ctx, cancel := context.WithTimeout(context.Background(), gracePeriod)
+
+	// Preserve values from the original context while detaching it from cancellation and deadlines,
+	// allowing graceful shutdown within the specified grace period.
+	// Context values such as loggers, tracers, spans remain available to the Shutdown and Disconnect methods.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gracePeriod)
 	defer cancel()
 
-	// Gracefully shutting down servers
-	if termServers {
+	// Gracefully shutting down servers.
+	if serversStarted {
 		for _, s := range servers {
 			s := s // https://golang.org/doc/faq#closures_and_goroutines
 			group.Go(func() error {
@@ -164,38 +198,52 @@ func terminateGracefully(termServers bool) error {
 // StartAndWait connects all registered clients, starts all registered servers, and
 // blocks until shutdown is triggered.
 //
-// A graceful shutdown starts when a client cannot connect after retries, a server
-// returns an error, or the process receives SIGHUP, SIGINT, SIGQUIT, or SIGTERM.
-// If a second shutdown signal arrives before shutdown completes, the process exits
-// immediately with an error code.
-func StartAndWait() int {
-	// First, starting clients asynchronously
-	clientGroup := new(errgroup.Group)
+// The context is passed to each client's Connect method.
+// Cancelling the context stops connecting clients or, once servers are running, triggers a graceful shutdown.
+//
+// A graceful shutdown starts when:
+//
+//   - a client cannot connect after retries,
+//   - a server returns an error,
+//   - the context is cancelled, or
+//   - the process receives SIGHUP, SIGINT, SIGQUIT, or SIGTERM.
+//
+// Shutdown is bounded by the grace period, even if the context is already cancelled.
+// If a second shutdown signal arrives before shutdown completes, the process exits immediately with an error code.
+//
+// StartAndWait returns 0 after a graceful shutdown triggered by a signal or context cancellation, and a non-zero code otherwise.
+func StartAndWait(ctx context.Context) int {
+	clientGroup, clientCtx := errgroup.WithContext(ctx)
+
+	// Start clients asynchronously.
+	// If one client fails to connect, the context is cancelled for the remaining clients.
 	for _, c := range clients {
 		c := c // https://golang.org/doc/faq#closures_and_goroutines
 		clientGroup.Go(func() error {
-			return connectWithRetry(c, maxRetry)
+			return connectWithRetry(clientCtx, c, maxRetry)
 		})
 	}
 
-	// Wait for all clients to successfully connect
-	// If at least one client fails to connect, we gracefully terminate all clients
+	// Wait for all clients to successfully connect.
+	// If at least one client fails to connect, we gracefully terminate all clients.
 	if err := clientGroup.Wait(); err != nil {
 		logger.Errorf("Initiating graceful termination due to client error: %s", err)
-		_ = terminateGracefully(false)
+		_ = terminateGracefully(ctx, false)
 		return errorCode
 	}
 
-	// Starting servers asynchronously
-	errCh := make(chan error)
+	// Start servers asynchronously.
+	// Server goroutines may outlive this function (ListenAndServe typically returns after Shutdown),
+	// so the channel is buffered to never block them and they use their own copy of the logger.
+	errCh := make(chan error, len(servers))
 	for _, s := range servers {
-		go func(s Server) {
-			logger.Infof("Server starting to listen: %s", s)
+		go func(s Server, l Logger) {
+			l.Infof("Server starting to listen: %s", s)
 			if err := s.ListenAndServe(); err != nil {
-				logger.Errorf("Error occurred for server: %s: %s", s, err)
+				l.Errorf("Error occurred for server: %s: %s", s, err)
 				errCh <- err
 			}
-		}(s)
+		}(s, logger)
 	}
 
 	sigCh := make(chan os.Signal, 1)
@@ -205,13 +253,21 @@ func StartAndWait() int {
 		syscall.SIGQUIT, // 3: Terminal quit signal (Ctrl+\)
 		syscall.SIGTERM, // 5: Termination signal (sent by Kubernetes for graceful termination)
 	)
+	defer signal.Stop(sigCh)
 
-	// Waiting for a server error or a termination signal
+	// Waiting for a server error, a termination signal, or context cancellation
 	select {
 	case err := <-errCh:
 		logger.Errorf("Initiating graceful termination due to server error: %s", err)
-		_ = terminateGracefully(true)
+		_ = terminateGracefully(ctx, true)
 		return errorCode
+
+	case <-ctx.Done():
+		logger.Infof("Initiating graceful termination: context done: %s", ctx.Err())
+		if err := terminateGracefully(ctx, true); err != nil {
+			return errorCode
+		}
+		return successCode
 
 	case sig := <-sigCh:
 		logger.Infof("Initiating graceful termination: signal received: %s", sig)
@@ -222,9 +278,10 @@ func StartAndWait() int {
 			os.Exit(1)
 		}()
 
-		if err := terminateGracefully(true); err != nil {
+		if err := terminateGracefully(ctx, true); err != nil {
 			return errorCode
 		}
+
 		return successCode
 	}
 }

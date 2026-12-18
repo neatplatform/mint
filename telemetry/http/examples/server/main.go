@@ -68,7 +68,7 @@ func main() {
 	grace.SetLogger(probe.Logger())
 	grace.RegisterServer(echoServer, metricsServer)
 
-	if code := grace.StartAndWait(); code != 0 {
+	if code := grace.StartAndWait(ctx); code != 0 {
 		os.Exit(code)
 	}
 }
