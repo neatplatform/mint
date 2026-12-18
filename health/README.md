@@ -34,7 +34,7 @@ func (c *Client) String() string {
   return c.Name
 }
 
-func (c *Client) HealthCheck(context.Context) error {
+func (c *Client) CheckHealth(context.Context) error {
   // Simulate health checking!
   time.Sleep(100 * time.Millisecond)
   return nil

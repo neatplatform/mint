@@ -25,7 +25,7 @@ so you can import only what you need without buying into a framework.
 
 ## Documentation
 
-For complete documentation, please see [here](./docs/index.md)
+For complete documentation, please see [here](./docs/index.md).
 
 ## CI Checks
 
