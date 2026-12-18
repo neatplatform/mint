@@ -238,13 +238,13 @@ func TestServerInterceptor_Unary(t *testing.T) {
 				return tc.handler(ctx, req)
 			}
 
-			// Mock the grpc.SetHeader call.
-			mockServerTransportStream := &MockServerTransportStream{
-				SetHeaderMocks: []MockServerTransportStream_SetHeaderMock{
+			// Stub the grpc.SetHeader call.
+			SpyServerTransportStream := &SpyServerTransportStream{
+				SetHeaderCalls: []SpyServerTransportStream_SetHeaderCall{
 					{OutError: nil},
 				},
 			}
-			ctx := grpc.NewContextWithServerTransportStream(tc.ctx, mockServerTransportStream)
+			ctx := grpc.NewContextWithServerTransportStream(tc.ctx, SpyServerTransportStream)
 
 			res, err := i.Unary()(ctx, tc.req, tc.info, wrappedHandler)
 
@@ -260,7 +260,7 @@ func TestServerInterceptor_Unary(t *testing.T) {
 
 			if tc.expectObservation {
 				// Verify a valid request UUID is generated/preserved and propagated.
-				uuidFromResp := mockServerTransportStream.SetHeaderMocks[0].InMD.Get(requestUUIDKey)[0]
+				uuidFromResp := SpyServerTransportStream.SetHeaderCalls[0].InMD.Get(requestUUIDKey)[0]
 
 				_, err := uuid.Parse(uuidFromResp)
 				assert.NoError(t, err)
@@ -273,7 +273,7 @@ func TestServerInterceptor_Unary(t *testing.T) {
 				}
 
 				// Verify the caller name is propagated if present on the request.
-				callerFromResp := mockServerTransportStream.SetHeaderMocks[0].InMD.Get(callerNameKey)[0]
+				callerFromResp := SpyServerTransportStream.SetHeaderCalls[0].InMD.Get(callerNameKey)[0]
 				assert.Equal(t, callerFromResp, callerFromMD)
 
 				if tc.expectedCallerName == "" {
@@ -319,7 +319,7 @@ func TestServerInterceptor_Stream(t *testing.T) {
 		probe               telemetry.Probe
 		opts                Options
 		srv                 any
-		ss                  *MockServerStream
+		ss                  *SpyServerStream
 		info                *grpc.StreamServerInfo
 		handler             grpc.StreamHandler
 		expectObservation   bool
@@ -333,16 +333,16 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				ContextMocks: []MockServerStream_ContextMock{
+			ss: &SpyServerStream{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 					{OutContext: context.Background()},
 				},
-				SendMsgMocks: []MockServerStream_SendMsgMock{
+				SendMsgCalls: []SpyServerStream_SendMsgCall{
 					{OutError: nil},
 					{OutError: nil},
 				},
-				RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 					{OutError: nil},
 				},
 			},
@@ -365,12 +365,12 @@ func TestServerInterceptor_Stream(t *testing.T) {
 				ExcludeMethods: []string{"CheckHealth"},
 			},
 			srv: nil,
-			ss: &MockServerStream{
-				ContextMocks: []MockServerStream_ContextMock{
+			ss: &SpyServerStream{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 					{OutContext: context.Background()},
 				},
-				SendMsgMocks: []MockServerStream_SendMsgMock{
+				SendMsgCalls: []SpyServerStream_SendMsgCall{
 					{OutError: nil},
 				},
 			},
@@ -389,11 +389,11 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				SetHeaderMocks: []MockServerStream_SetHeaderMock{
+			ss: &SpyServerStream{
+				SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 					{OutError: nil},
 				},
-				ContextMocks: []MockServerStream_ContextMock{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 				},
 			},
@@ -411,11 +411,11 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				SetHeaderMocks: []MockServerStream_SetHeaderMock{
+			ss: &SpyServerStream{
+				SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 					{OutError: nil},
 				},
-				ContextMocks: []MockServerStream_ContextMock{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 				},
 			},
@@ -433,11 +433,11 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				SetHeaderMocks: []MockServerStream_SetHeaderMock{
+			ss: &SpyServerStream{
+				SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 					{OutError: nil},
 				},
-				ContextMocks: []MockServerStream_ContextMock{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 				},
 			},
@@ -455,18 +455,18 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				SetHeaderMocks: []MockServerStream_SetHeaderMock{
+			ss: &SpyServerStream{
+				SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 					{OutError: nil},
 				},
-				ContextMocks: []MockServerStream_ContextMock{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{OutContext: context.Background()},
 				},
-				SendMsgMocks: []MockServerStream_SendMsgMock{
+				SendMsgCalls: []SpyServerStream_SendMsgCall{
 					{OutError: nil},
 					{OutError: nil},
 				},
-				RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 					{OutError: nil},
 				},
 			},
@@ -487,11 +487,11 @@ func TestServerInterceptor_Stream(t *testing.T) {
 			probe: telemetry.NewNoopProbe(),
 			opts:  Options{},
 			srv:   nil,
-			ss: &MockServerStream{
-				SetHeaderMocks: []MockServerStream_SetHeaderMock{
+			ss: &SpyServerStream{
+				SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 					{OutError: nil},
 				},
-				ContextMocks: []MockServerStream_ContextMock{
+				ContextCalls: []SpyServerStream_ContextCall{
 					{
 						OutContext: metadata.NewIncomingContext(context.Background(), metadata.Pairs(
 							"x-request-uuid", "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
@@ -499,11 +499,11 @@ func TestServerInterceptor_Stream(t *testing.T) {
 						)),
 					},
 				},
-				SendMsgMocks: []MockServerStream_SendMsgMock{
+				SendMsgCalls: []SpyServerStream_SendMsgCall{
 					{OutError: nil},
 					{OutError: nil},
 				},
-				RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 					{OutError: nil},
 				},
 			},
@@ -565,7 +565,7 @@ func TestServerInterceptor_Stream(t *testing.T) {
 
 			if tc.expectObservation {
 				// Verify a valid request UUID is generated/preserved and propagated.
-				uuidFromResp := tc.ss.SetHeaderMocks[0].InMD.Get(requestUUIDKey)[0]
+				uuidFromResp := tc.ss.SetHeaderCalls[0].InMD.Get(requestUUIDKey)[0]
 
 				_, err := uuid.Parse(uuidFromResp)
 				assert.NoError(t, err)
@@ -578,7 +578,7 @@ func TestServerInterceptor_Stream(t *testing.T) {
 				}
 
 				// Verify the caller name is propagated if present on the request.
-				callerFromResp := tc.ss.SetHeaderMocks[0].InMD.Get(callerNameKey)[0]
+				callerFromResp := tc.ss.SetHeaderCalls[0].InMD.Get(callerNameKey)[0]
 				assert.Equal(t, callerFromResp, callerFromMD)
 
 				if tc.expectedCallerName == "" {
@@ -608,7 +608,7 @@ func TestNewObservableServerStream(t *testing.T) {
 		{
 			name:    "WithServerStream",
 			ctx:     context.Background(),
-			ss:      &MockServerStream{},
+			ss:      &SpyServerStream{},
 			metrics: newServerMetrics(meter),
 			opts: metric.WithAttributes(
 				attribute.String("service", "echo-service"),
@@ -618,7 +618,7 @@ func TestNewObservableServerStream(t *testing.T) {
 			name: "WithObservableServerStream",
 			ctx:  context.Background(),
 			ss: &observableServerStream{
-				ServerStream: &MockServerStream{},
+				ServerStream: &SpyServerStream{},
 			},
 			metrics: newServerMetrics(meter),
 			opts: metric.WithAttributes(
@@ -649,8 +649,8 @@ func TestObservableServerStream_Context(t *testing.T) {
 		{
 			name: "WithoutExplicitContext",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					ContextMocks: []MockServerStream_ContextMock{
+				ServerStream: &SpyServerStream{
+					ContextCalls: []SpyServerStream_ContextCall{
 						{OutContext: context.Background()},
 					},
 				},
@@ -660,8 +660,8 @@ func TestObservableServerStream_Context(t *testing.T) {
 		{
 			name: "WithExplicitContext",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					ContextMocks: []MockServerStream_ContextMock{
+				ServerStream: &SpyServerStream{
+					ContextCalls: []SpyServerStream_ContextCall{
 						{OutContext: context.Background()},
 					},
 				},
@@ -689,8 +689,8 @@ func TestObservableServerStream_SetHeader(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SetHeaderMocks: []MockServerStream_SetHeaderMock{
+				ServerStream: &SpyServerStream{
+					SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 						{OutError: nil},
 					},
 				},
@@ -706,8 +706,8 @@ func TestObservableServerStream_SetHeader(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SetHeaderMocks: []MockServerStream_SetHeaderMock{
+				ServerStream: &SpyServerStream{
+					SetHeaderCalls: []SpyServerStream_SetHeaderCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -747,8 +747,8 @@ func TestObservableServerStream_SendHeader(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SendHeaderMocks: []MockServerStream_SendHeaderMock{
+				ServerStream: &SpyServerStream{
+					SendHeaderCalls: []SpyServerStream_SendHeaderCall{
 						{OutError: nil},
 					},
 				},
@@ -764,8 +764,8 @@ func TestObservableServerStream_SendHeader(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SendHeaderMocks: []MockServerStream_SendHeaderMock{
+				ServerStream: &SpyServerStream{
+					SendHeaderCalls: []SpyServerStream_SendHeaderCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -804,8 +804,8 @@ func TestObservableServerStream_SetTrailer(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SetTrailerMocks: []MockServerStream_SetTrailerMock{
+				ServerStream: &SpyServerStream{
+					SetTrailerCalls: []SpyServerStream_SetTrailerCall{
 						{},
 					},
 				},
@@ -840,8 +840,8 @@ func TestObservableServerStream_SendMsg(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SendMsgMocks: []MockServerStream_SendMsgMock{
+				ServerStream: &SpyServerStream{
+					SendMsgCalls: []SpyServerStream_SendMsgCall{
 						{OutError: nil},
 					},
 				},
@@ -853,8 +853,8 @@ func TestObservableServerStream_SendMsg(t *testing.T) {
 		{
 			name: "WithError_EOF",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SendMsgMocks: []MockServerStream_SendMsgMock{
+				ServerStream: &SpyServerStream{
+					SendMsgCalls: []SpyServerStream_SendMsgCall{
 						{OutError: io.EOF},
 					},
 				},
@@ -867,8 +867,8 @@ func TestObservableServerStream_SendMsg(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					SendMsgMocks: []MockServerStream_SendMsgMock{
+				ServerStream: &SpyServerStream{
+					SendMsgCalls: []SpyServerStream_SendMsgCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -905,8 +905,8 @@ func TestObservableServerStream_RecvMsg(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				ServerStream: &SpyServerStream{
+					RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 						{OutError: nil},
 					},
 				},
@@ -918,8 +918,8 @@ func TestObservableServerStream_RecvMsg(t *testing.T) {
 		{
 			name: "WithError_EOF",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				ServerStream: &SpyServerStream{
+					RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 						{OutError: io.EOF},
 					},
 				},
@@ -932,8 +932,8 @@ func TestObservableServerStream_RecvMsg(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerStream{
-				ServerStream: &MockServerStream{
-					RecvMsgMocks: []MockServerStream_RecvMsgMock{
+				ServerStream: &SpyServerStream{
+					RecvMsgCalls: []SpyServerStream_RecvMsgCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -1019,12 +1019,12 @@ func TestNewObservableServerTransportStream(t *testing.T) {
 	}{
 		{
 			name: "WithServerTransportStream",
-			s:    &MockServerTransportStream{},
+			s:    &SpyServerTransportStream{},
 		},
 		{
 			name: "WithObservableServerTransportStream",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{},
+				ServerTransportStream: &SpyServerTransportStream{},
 			},
 		},
 	}
@@ -1050,8 +1050,8 @@ func TestObservableServerTransportStream_SetHeader(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SetHeaderMocks: []MockServerTransportStream_SetHeaderMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SetHeaderCalls: []SpyServerTransportStream_SetHeaderCall{
 						{OutError: nil},
 					},
 				},
@@ -1067,8 +1067,8 @@ func TestObservableServerTransportStream_SetHeader(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SetHeaderMocks: []MockServerTransportStream_SetHeaderMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SetHeaderCalls: []SpyServerTransportStream_SetHeaderCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -1108,8 +1108,8 @@ func TestObservableServerTransportStream_SendHeader(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SendHeaderMocks: []MockServerTransportStream_SendHeaderMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SendHeaderCalls: []SpyServerTransportStream_SendHeaderCall{
 						{OutError: nil},
 					},
 				},
@@ -1125,8 +1125,8 @@ func TestObservableServerTransportStream_SendHeader(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SendHeaderMocks: []MockServerTransportStream_SendHeaderMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SendHeaderCalls: []SpyServerTransportStream_SendHeaderCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -1166,8 +1166,8 @@ func TestObservableServerTransportStream_SetTrailer(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SetTrailerMocks: []MockServerTransportStream_SetTrailerMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SetTrailerCalls: []SpyServerTransportStream_SetTrailerCall{
 						{OutError: nil},
 					},
 				},
@@ -1183,8 +1183,8 @@ func TestObservableServerTransportStream_SetTrailer(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableServerTransportStream{
-				ServerTransportStream: &MockServerTransportStream{
-					SetTrailerMocks: []MockServerTransportStream_SetTrailerMock{
+				ServerTransportStream: &SpyServerTransportStream{
+					SetTrailerCalls: []SpyServerTransportStream_SetTrailerCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -1267,201 +1267,201 @@ func TestObservableServerTransportStream_Trailer(t *testing.T) {
 	}
 }
 
-// -------------------------------------------------- Mock Types --------------------------------------------------
+// -------------------------------------------------- Test Doubles --------------------------------------------------
 
 type (
-	MockServerStream struct {
+	SpyServerStream struct {
 		ContextIndex int
-		ContextMocks []MockServerStream_ContextMock
+		ContextCalls []SpyServerStream_ContextCall
 
 		SetHeaderIndex int
-		SetHeaderMocks []MockServerStream_SetHeaderMock
+		SetHeaderCalls []SpyServerStream_SetHeaderCall
 
 		SendHeaderIndex int
-		SendHeaderMocks []MockServerStream_SendHeaderMock
+		SendHeaderCalls []SpyServerStream_SendHeaderCall
 
 		SetTrailerIndex int
-		SetTrailerMocks []MockServerStream_SetTrailerMock
+		SetTrailerCalls []SpyServerStream_SetTrailerCall
 
 		SendMsgIndex int
-		SendMsgMocks []MockServerStream_SendMsgMock
+		SendMsgCalls []SpyServerStream_SendMsgCall
 
 		RecvMsgIndex int
-		RecvMsgMocks []MockServerStream_RecvMsgMock
+		RecvMsgCalls []SpyServerStream_RecvMsgCall
 	}
 
-	MockServerStream_ContextMock struct {
+	SpyServerStream_ContextCall struct {
 		OutContext context.Context
 	}
 
-	MockServerStream_SetHeaderMock struct {
+	SpyServerStream_SetHeaderCall struct {
 		InMD     metadata.MD
 		OutError error
 	}
 
-	MockServerStream_SendHeaderMock struct {
+	SpyServerStream_SendHeaderCall struct {
 		InMD     metadata.MD
 		OutError error
 	}
 
-	MockServerStream_SetTrailerMock struct {
+	SpyServerStream_SetTrailerCall struct {
 		InMD metadata.MD
 	}
 
-	MockServerStream_SendMsgMock struct {
+	SpyServerStream_SendMsgCall struct {
 		InMsg    any
 		OutError error
 	}
 
-	MockServerStream_RecvMsgMock struct {
+	SpyServerStream_RecvMsgCall struct {
 		InMsg    any
 		OutError error
 	}
 )
 
-func (m *MockServerStream) Context() context.Context {
-	if m.ContextIndex >= len(m.ContextMocks) {
+func (s *SpyServerStream) Context() context.Context {
+	if s.ContextIndex >= len(s.ContextCalls) {
 		panic("Context called more times than expected")
 	}
 
-	i := m.ContextIndex
-	m.ContextIndex++
+	i := s.ContextIndex
+	s.ContextIndex++
 
-	return m.ContextMocks[i].OutContext
+	return s.ContextCalls[i].OutContext
 }
 
-func (m *MockServerStream) SetHeader(md metadata.MD) error {
-	if m.SetHeaderIndex >= len(m.SetHeaderMocks) {
+func (s *SpyServerStream) SetHeader(md metadata.MD) error {
+	if s.SetHeaderIndex >= len(s.SetHeaderCalls) {
 		panic("SetHeader called more times than expected")
 	}
 
-	i := m.SetHeaderIndex
-	m.SetHeaderIndex++
+	i := s.SetHeaderIndex
+	s.SetHeaderIndex++
 
-	m.SetHeaderMocks[i].InMD = md
+	s.SetHeaderCalls[i].InMD = md
 
-	return m.SetHeaderMocks[i].OutError
+	return s.SetHeaderCalls[i].OutError
 }
 
-func (m *MockServerStream) SendHeader(md metadata.MD) error {
-	if m.SendHeaderIndex >= len(m.SendHeaderMocks) {
+func (s *SpyServerStream) SendHeader(md metadata.MD) error {
+	if s.SendHeaderIndex >= len(s.SendHeaderCalls) {
 		panic("SendHeader called more times than expected")
 	}
 
-	i := m.SendHeaderIndex
-	m.SendHeaderIndex++
+	i := s.SendHeaderIndex
+	s.SendHeaderIndex++
 
-	m.SendHeaderMocks[i].InMD = md
+	s.SendHeaderCalls[i].InMD = md
 
-	return m.SendHeaderMocks[i].OutError
+	return s.SendHeaderCalls[i].OutError
 }
 
-func (m *MockServerStream) SetTrailer(md metadata.MD) {
-	if m.SetTrailerIndex >= len(m.SetTrailerMocks) {
+func (s *SpyServerStream) SetTrailer(md metadata.MD) {
+	if s.SetTrailerIndex >= len(s.SetTrailerCalls) {
 		panic("SetTrailer called more times than expected")
 	}
 
-	i := m.SetTrailerIndex
-	m.SetTrailerIndex++
+	i := s.SetTrailerIndex
+	s.SetTrailerIndex++
 
-	m.SetTrailerMocks[i].InMD = md
+	s.SetTrailerCalls[i].InMD = md
 }
 
-func (m *MockServerStream) SendMsg(msg any) error {
-	if m.SendMsgIndex >= len(m.SendMsgMocks) {
+func (s *SpyServerStream) SendMsg(msg any) error {
+	if s.SendMsgIndex >= len(s.SendMsgCalls) {
 		panic("SendMsg called more times than expected")
 	}
 
-	i := m.SendMsgIndex
-	m.SendMsgIndex++
+	i := s.SendMsgIndex
+	s.SendMsgIndex++
 
-	m.SendMsgMocks[i].InMsg = msg
+	s.SendMsgCalls[i].InMsg = msg
 
-	return m.SendMsgMocks[i].OutError
+	return s.SendMsgCalls[i].OutError
 }
 
-func (m *MockServerStream) RecvMsg(msg any) error {
-	if m.RecvMsgIndex >= len(m.RecvMsgMocks) {
+func (s *SpyServerStream) RecvMsg(msg any) error {
+	if s.RecvMsgIndex >= len(s.RecvMsgCalls) {
 		panic("RecvMsg called more times than expected")
 	}
 
-	i := m.RecvMsgIndex
-	m.RecvMsgIndex++
+	i := s.RecvMsgIndex
+	s.RecvMsgIndex++
 
-	m.RecvMsgMocks[i].InMsg = msg
+	s.RecvMsgCalls[i].InMsg = msg
 
-	return m.RecvMsgMocks[i].OutError
+	return s.RecvMsgCalls[i].OutError
 }
 
 type (
-	MockServerTransportStream struct {
+	SpyServerTransportStream struct {
 		OutMethod string
 
 		SetHeaderIndex int
-		SetHeaderMocks []MockServerTransportStream_SetHeaderMock
+		SetHeaderCalls []SpyServerTransportStream_SetHeaderCall
 
 		SendHeaderIndex int
-		SendHeaderMocks []MockServerTransportStream_SendHeaderMock
+		SendHeaderCalls []SpyServerTransportStream_SendHeaderCall
 
 		SetTrailerIndex int
-		SetTrailerMocks []MockServerTransportStream_SetTrailerMock
+		SetTrailerCalls []SpyServerTransportStream_SetTrailerCall
 	}
 
-	MockServerTransportStream_SetHeaderMock struct {
+	SpyServerTransportStream_SetHeaderCall struct {
 		InMD     metadata.MD
 		OutError error
 	}
 
-	MockServerTransportStream_SendHeaderMock struct {
+	SpyServerTransportStream_SendHeaderCall struct {
 		InMD     metadata.MD
 		OutError error
 	}
 
-	MockServerTransportStream_SetTrailerMock struct {
+	SpyServerTransportStream_SetTrailerCall struct {
 		InMD     metadata.MD
 		OutError error
 	}
 )
 
-func (m *MockServerTransportStream) Method() string {
-	return m.OutMethod
+func (s *SpyServerTransportStream) Method() string {
+	return s.OutMethod
 }
 
-func (m *MockServerTransportStream) SetHeader(md metadata.MD) error {
-	if m.SetHeaderIndex >= len(m.SetHeaderMocks) {
+func (s *SpyServerTransportStream) SetHeader(md metadata.MD) error {
+	if s.SetHeaderIndex >= len(s.SetHeaderCalls) {
 		panic("SetHeader called more times than expected")
 	}
 
-	i := m.SetHeaderIndex
-	m.SetHeaderIndex++
+	i := s.SetHeaderIndex
+	s.SetHeaderIndex++
 
-	m.SetHeaderMocks[i].InMD = md
+	s.SetHeaderCalls[i].InMD = md
 
-	return m.SetHeaderMocks[i].OutError
+	return s.SetHeaderCalls[i].OutError
 }
 
-func (m *MockServerTransportStream) SendHeader(md metadata.MD) error {
-	if m.SendHeaderIndex >= len(m.SendHeaderMocks) {
+func (s *SpyServerTransportStream) SendHeader(md metadata.MD) error {
+	if s.SendHeaderIndex >= len(s.SendHeaderCalls) {
 		panic("SendHeader called more times than expected")
 	}
 
-	i := m.SendHeaderIndex
-	m.SendHeaderIndex++
+	i := s.SendHeaderIndex
+	s.SendHeaderIndex++
 
-	m.SendHeaderMocks[i].InMD = md
+	s.SendHeaderCalls[i].InMD = md
 
-	return m.SendHeaderMocks[i].OutError
+	return s.SendHeaderCalls[i].OutError
 }
 
-func (m *MockServerTransportStream) SetTrailer(md metadata.MD) error {
-	if m.SetTrailerIndex >= len(m.SetTrailerMocks) {
+func (s *SpyServerTransportStream) SetTrailer(md metadata.MD) error {
+	if s.SetTrailerIndex >= len(s.SetTrailerCalls) {
 		panic("SetTrailer called more times than expected")
 	}
 
-	i := m.SetTrailerIndex
-	m.SetTrailerIndex++
+	i := s.SetTrailerIndex
+	s.SetTrailerIndex++
 
-	m.SetTrailerMocks[i].InMD = md
+	s.SetTrailerCalls[i].InMD = md
 
-	return m.SetTrailerMocks[i].OutError
+	return s.SetTrailerCalls[i].OutError
 }

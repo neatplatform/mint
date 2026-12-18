@@ -801,9 +801,9 @@ func TestLokiLogger(t *testing.T) {
 			name:  "Debug",
 			level: "debug",
 			l: &lokiLogger{
-				client: &MockLokiClient{
-					CloseMocks:  make([]MockLokiClient_CloseMock, 2),
-					SendAtMocks: make([]MockLokiClient_SendAtMock, 8),
+				client: &SpyLokiClient{
+					CloseCalls:  make([]SpyLokiClient_CloseCall, 2),
+					SendAtCalls: make([]SpyLokiClient_SendAtCall, 8),
 				},
 				labels: map[string]struct{}{},
 				pool:   newPool(),
@@ -813,9 +813,9 @@ func TestLokiLogger(t *testing.T) {
 			name:  "Info",
 			level: "info",
 			l: &lokiLogger{
-				client: &MockLokiClient{
-					CloseMocks:  make([]MockLokiClient_CloseMock, 2),
-					SendAtMocks: make([]MockLokiClient_SendAtMock, 8),
+				client: &SpyLokiClient{
+					CloseCalls:  make([]SpyLokiClient_CloseCall, 2),
+					SendAtCalls: make([]SpyLokiClient_SendAtCall, 8),
 				},
 				labels: map[string]struct{}{},
 				pool:   newPool(),
@@ -825,9 +825,9 @@ func TestLokiLogger(t *testing.T) {
 			name:  "Warn",
 			level: "warn",
 			l: &lokiLogger{
-				client: &MockLokiClient{
-					CloseMocks:  make([]MockLokiClient_CloseMock, 2),
-					SendAtMocks: make([]MockLokiClient_SendAtMock, 8),
+				client: &SpyLokiClient{
+					CloseCalls:  make([]SpyLokiClient_CloseCall, 2),
+					SendAtCalls: make([]SpyLokiClient_SendAtCall, 8),
 				},
 				labels: map[string]struct{}{},
 				pool:   newPool(),
@@ -837,9 +837,9 @@ func TestLokiLogger(t *testing.T) {
 			name:  "Error",
 			level: "error",
 			l: &lokiLogger{
-				client: &MockLokiClient{
-					CloseMocks:  make([]MockLokiClient_CloseMock, 2),
-					SendAtMocks: make([]MockLokiClient_SendAtMock, 8),
+				client: &SpyLokiClient{
+					CloseCalls:  make([]SpyLokiClient_CloseCall, 2),
+					SendAtCalls: make([]SpyLokiClient_SendAtCall, 8),
 				},
 				labels: map[string]struct{}{},
 				pool:   newPool(),
@@ -849,9 +849,9 @@ func TestLokiLogger(t *testing.T) {
 			name:  "None",
 			level: "none",
 			l: &lokiLogger{
-				client: &MockLokiClient{
-					CloseMocks:  make([]MockLokiClient_CloseMock, 2),
-					SendAtMocks: make([]MockLokiClient_SendAtMock, 8),
+				client: &SpyLokiClient{
+					CloseCalls:  make([]SpyLokiClient_CloseCall, 2),
+					SendAtCalls: make([]SpyLokiClient_SendAtCall, 8),
 				},
 				labels: map[string]struct{}{},
 				pool:   newPool(),
@@ -984,9 +984,9 @@ func TestForwardLogger(t *testing.T) {
 			name:  "Debug",
 			level: "debug",
 			l: &forwardLogger{
-				client: &MockForwardClient{
-					CloseMocks:  make([]MockForwardClient_CloseMock, 2),
-					SendAtMocks: make([]MockForwardClient_SendAtMock, 8),
+				client: &SpyForwardClient{
+					CloseCalls:  make([]SpyForwardClient_CloseCall, 2),
+					SendAtCalls: make([]SpyForwardClient_SendAtCall, 8),
 				},
 			},
 		},
@@ -994,9 +994,9 @@ func TestForwardLogger(t *testing.T) {
 			name:  "Info",
 			level: "info",
 			l: &forwardLogger{
-				client: &MockForwardClient{
-					CloseMocks:  make([]MockForwardClient_CloseMock, 2),
-					SendAtMocks: make([]MockForwardClient_SendAtMock, 8),
+				client: &SpyForwardClient{
+					CloseCalls:  make([]SpyForwardClient_CloseCall, 2),
+					SendAtCalls: make([]SpyForwardClient_SendAtCall, 8),
 				},
 			},
 		},
@@ -1004,9 +1004,9 @@ func TestForwardLogger(t *testing.T) {
 			name:  "Warn",
 			level: "warn",
 			l: &forwardLogger{
-				client: &MockForwardClient{
-					CloseMocks:  make([]MockForwardClient_CloseMock, 2),
-					SendAtMocks: make([]MockForwardClient_SendAtMock, 8),
+				client: &SpyForwardClient{
+					CloseCalls:  make([]SpyForwardClient_CloseCall, 2),
+					SendAtCalls: make([]SpyForwardClient_SendAtCall, 8),
 				},
 			},
 		},
@@ -1014,9 +1014,9 @@ func TestForwardLogger(t *testing.T) {
 			name:  "Error",
 			level: "error",
 			l: &forwardLogger{
-				client: &MockForwardClient{
-					CloseMocks:  make([]MockForwardClient_CloseMock, 2),
-					SendAtMocks: make([]MockForwardClient_SendAtMock, 8),
+				client: &SpyForwardClient{
+					CloseCalls:  make([]SpyForwardClient_CloseCall, 2),
+					SendAtCalls: make([]SpyForwardClient_SendAtCall, 8),
 				},
 			},
 		},
@@ -1024,9 +1024,9 @@ func TestForwardLogger(t *testing.T) {
 			name:  "None",
 			level: "none",
 			l: &forwardLogger{
-				client: &MockForwardClient{
-					CloseMocks:  make([]MockForwardClient_CloseMock, 2),
-					SendAtMocks: make([]MockForwardClient_SendAtMock, 8),
+				client: &SpyForwardClient{
+					CloseCalls:  make([]SpyForwardClient_CloseCall, 2),
+					SendAtCalls: make([]SpyForwardClient_SendAtCall, 8),
 				},
 			},
 		},
@@ -1256,8 +1256,8 @@ func TestOpenTelemetryLogger(t *testing.T) {
 			name:  "Debug",
 			level: "debug",
 			l: &opentelemetryLogger{
-				otel: &MockOTelLogger{
-					EmitMocks: make([]MockOTelLogger_EmitMock, 8),
+				otel: &SpyOTelLogger{
+					EmitCalls: make([]SpyOTelLogger_EmitCall, 8),
 				},
 				close: noopCloseFunc,
 				pool:  newPool(),
@@ -1267,8 +1267,8 @@ func TestOpenTelemetryLogger(t *testing.T) {
 			name:  "Info",
 			level: "info",
 			l: &opentelemetryLogger{
-				otel: &MockOTelLogger{
-					EmitMocks: make([]MockOTelLogger_EmitMock, 8),
+				otel: &SpyOTelLogger{
+					EmitCalls: make([]SpyOTelLogger_EmitCall, 8),
 				},
 				close: noopCloseFunc,
 				pool:  newPool(),
@@ -1278,8 +1278,8 @@ func TestOpenTelemetryLogger(t *testing.T) {
 			name:  "Warn",
 			level: "warn",
 			l: &opentelemetryLogger{
-				otel: &MockOTelLogger{
-					EmitMocks: make([]MockOTelLogger_EmitMock, 8),
+				otel: &SpyOTelLogger{
+					EmitCalls: make([]SpyOTelLogger_EmitCall, 8),
 				},
 				close: noopCloseFunc,
 				pool:  newPool(),
@@ -1289,8 +1289,8 @@ func TestOpenTelemetryLogger(t *testing.T) {
 			name:  "Error",
 			level: "error",
 			l: &opentelemetryLogger{
-				otel: &MockOTelLogger{
-					EmitMocks: make([]MockOTelLogger_EmitMock, 8),
+				otel: &SpyOTelLogger{
+					EmitCalls: make([]SpyOTelLogger_EmitCall, 8),
 				},
 				close: noopCloseFunc,
 				pool:  newPool(),
@@ -1300,8 +1300,8 @@ func TestOpenTelemetryLogger(t *testing.T) {
 			name:  "None",
 			level: "none",
 			l: &opentelemetryLogger{
-				otel: &MockOTelLogger{
-					EmitMocks: make([]MockOTelLogger_EmitMock, 8),
+				otel: &SpyOTelLogger{
+					EmitCalls: make([]SpyOTelLogger_EmitCall, 8),
 				},
 				close: noopCloseFunc,
 				pool:  newPool(),
@@ -1387,18 +1387,20 @@ func captureStderr(t *testing.T, fn func()) string {
 	return string(out)
 }
 
+// -------------------------------------------------- Test Doubles --------------------------------------------------
+
 type (
-	MockLokiClient struct {
+	SpyLokiClient struct {
 		CloseIndex int
-		CloseMocks []MockLokiClient_CloseMock
+		CloseCalls []SpyLokiClient_CloseCall
 
 		SendAtIndex int
-		SendAtMocks []MockLokiClient_SendAtMock
+		SendAtCalls []SpyLokiClient_SendAtCall
 	}
 
-	MockLokiClient_CloseMock struct{}
+	SpyLokiClient_CloseCall struct{}
 
-	MockLokiClient_SendAtMock struct {
+	SpyLokiClient_SendAtCall struct {
 		InTime     time.Time
 		InLine     string
 		InLabels   []loki.Pair
@@ -1406,90 +1408,90 @@ type (
 	}
 )
 
-func (m *MockLokiClient) Close() {
-	if m.CloseIndex >= len(m.CloseMocks) {
+func (s *SpyLokiClient) Close() {
+	if s.CloseIndex >= len(s.CloseCalls) {
 		panic("Close called more times than expected")
 	}
 
-	m.CloseIndex++
+	s.CloseIndex++
 }
 
-func (m *MockLokiClient) SendAt(t time.Time, line string, labels, metadata []loki.Pair) {
-	if m.SendAtIndex >= len(m.SendAtMocks) {
+func (s *SpyLokiClient) SendAt(t time.Time, line string, labels, metadata []loki.Pair) {
+	if s.SendAtIndex >= len(s.SendAtCalls) {
 		panic("SendAt called more times than expected")
 	}
 
-	i := m.SendAtIndex
-	m.SendAtIndex++
+	i := s.SendAtIndex
+	s.SendAtIndex++
 
-	m.SendAtMocks[i].InTime = t
-	m.SendAtMocks[i].InLine = line
-	m.SendAtMocks[i].InLabels = labels
-	m.SendAtMocks[i].InMetadata = metadata
+	s.SendAtCalls[i].InTime = t
+	s.SendAtCalls[i].InLine = line
+	s.SendAtCalls[i].InLabels = labels
+	s.SendAtCalls[i].InMetadata = metadata
 }
 
 type (
-	MockForwardClient struct {
+	SpyForwardClient struct {
 		CloseIndex int
-		CloseMocks []MockForwardClient_CloseMock
+		CloseCalls []SpyForwardClient_CloseCall
 
 		SendAtIndex int
-		SendAtMocks []MockForwardClient_SendAtMock
+		SendAtCalls []SpyForwardClient_SendAtCall
 	}
 
-	MockForwardClient_CloseMock struct {
+	SpyForwardClient_CloseCall struct {
 		OutError error
 	}
 
-	MockForwardClient_SendAtMock struct {
+	SpyForwardClient_SendAtCall struct {
 		InTime   time.Time
 		InRecord forward.Record
 	}
 )
 
-func (m *MockForwardClient) Close() error {
-	if m.CloseIndex >= len(m.CloseMocks) {
+func (s *SpyForwardClient) Close() error {
+	if s.CloseIndex >= len(s.CloseCalls) {
 		panic("Close called more times than expected")
 	}
 
-	i := m.CloseIndex
-	m.CloseIndex++
+	i := s.CloseIndex
+	s.CloseIndex++
 
-	return m.CloseMocks[i].OutError
+	return s.CloseCalls[i].OutError
 }
 
-func (m *MockForwardClient) SendAt(t time.Time, r forward.Record) {
-	if m.SendAtIndex >= len(m.SendAtMocks) {
+func (s *SpyForwardClient) SendAt(t time.Time, r forward.Record) {
+	if s.SendAtIndex >= len(s.SendAtCalls) {
 		panic("SendAt called more times than expected")
 	}
 
-	i := m.SendAtIndex
-	m.SendAtIndex++
+	i := s.SendAtIndex
+	s.SendAtIndex++
 
-	m.SendAtMocks[i].InTime = t
-	m.SendAtMocks[i].InRecord = r
+	s.SendAtCalls[i].InTime = t
+	s.SendAtCalls[i].InRecord = r
 }
 
 type (
-	MockOTelLogger struct {
+	SpyOTelLogger struct {
 		EmitIndex int
-		EmitMocks []MockOTelLogger_EmitMock
+		EmitCalls []SpyOTelLogger_EmitCall
 	}
 
-	MockOTelLogger_EmitMock struct {
+	SpyOTelLogger_EmitCall struct {
 		InContext context.Context
 		InRecord  log.Record
 	}
 )
 
-func (m *MockOTelLogger) Emit(ctx context.Context, r log.Record) {
-	if m.EmitIndex >= len(m.EmitMocks) {
+func (s *SpyOTelLogger) Emit(ctx context.Context, r log.Record) {
+	if s.EmitIndex >= len(s.EmitCalls) {
 		panic("Emit called more times than expected")
 	}
 
-	i := m.EmitIndex
-	m.EmitIndex++
+	i := s.EmitIndex
+	s.EmitIndex++
 
-	m.EmitMocks[i].InContext = ctx
-	m.EmitMocks[i].InRecord = r
+	s.EmitCalls[i].InContext = ctx
+	s.EmitCalls[i].InRecord = r
 }
