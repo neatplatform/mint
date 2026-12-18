@@ -1,12 +1,15 @@
 package main
 
 import (
+	"context"
 	"os"
 
 	"github.com/neatplatform/mint/grace"
 )
 
 func main() {
+	ctx := context.Background()
+
 	logger := &Logger{}
 	dbClient := NewClient("db-client")
 	queueClient := NewClient("queue-client")
@@ -17,6 +20,6 @@ func main() {
 	grace.RegisterClient(dbClient, queueClient)
 	grace.RegisterServer(apiServer, infoServer)
 
-	code := grace.StartAndWait()
+	code := grace.StartAndWait(ctx)
 	os.Exit(code)
 }

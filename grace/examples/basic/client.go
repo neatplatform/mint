@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// Client is a mock client implementing grace.Client interface.
+// Client is a fake client implementing grace.Client interface.
 type Client struct {
 	count int
 	name  string
@@ -23,7 +23,7 @@ func (c *Client) String() string {
 }
 
 // Connect mimics connecting to an external service.
-func (c *Client) Connect() error {
+func (c *Client) Connect(context.Context) error {
 	c.count++
 	time.Sleep(time.Second)
 

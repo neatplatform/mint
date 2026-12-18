@@ -29,7 +29,7 @@ type Logger struct{}
 func (l *Logger) Infof(format string, args ...interface{})  { log.Printf(format, args...) }
 func (l *Logger) Errorf(format string, args ...interface{}) { log.Printf(format, args...) }
 
-// Client is a mock client implementing grace.Client interface.
+// Client is a fake client implementing grace.Client interface.
 type Client struct {
   count int
   Name  string
@@ -39,7 +39,7 @@ func (c *Client) String() string {
   return c.Name
 }
 
-func (c *Client) Connect() error {
+func (c *Client) Connect(context.Context) error {
   c.count++
   time.Sleep(time.Second)
 
@@ -84,6 +84,8 @@ func (s *Server) String() string {
 }
 
 func main() {
+  ctx := context.Background()
+
   l := &Logger{}
   c := &Client{Name: "db-client"}
   s := NewServer("api-server", 8080)
@@ -92,7 +94,7 @@ func main() {
   grace.RegisterClient(c)
   grace.RegisterServer(s)
 
-  code := grace.StartAndWait()
+  code := grace.StartAndWait(ctx)
   os.Exit(code)
 }
 
