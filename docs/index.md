@@ -26,14 +26,15 @@ best-in-class, battle-tested foundation for these concerns — consistently, by 
 ## Packages
 
   - [`config`](https://pkg.go.dev/github.com/neatplatform/mint/config) — config from flags, env vars, and files.
-  - [`database/pg`](https://pkg.go.dev/github.com/neatplatform/mint/database/pg) — PostgreSQL helpers for pgx: connection pool config, shared errors, and pagination.
-  - [`grace`](https://pkg.go.dev/github.com/neatplatform/mint/grace) — graceful startup and shutdown.
-  - [`health`](https://pkg.go.dev/github.com/neatplatform/mint/health) — readiness and liveness checks.
-  - [`httpx`](https://pkg.go.dev/github.com/neatplatform/mint/httpx) — HTTP server/client extensions.
-  - [`queue`](https://pkg.go.dev/github.com/neatplatform/mint/queue) — in-memory queuing.
-  - [`telemetry`](https://pkg.go.dev/github.com/neatplatform/mint/telemetry) — OpenTelemetry logs, metrics, and traces.
+  - [`database/pg`](https://pkg.go.dev/github.com/neatplatform/mint/database/pg) — PostgreSQL helpers for pgx.
   - [`factory`](https://pkg.go.dev/github.com/neatplatform/mint/factory) — constructors for wiring the above together.
   - [`file`](https://pkg.go.dev/github.com/neatplatform/mint/file) — file utilities.
+  - [`grace`](https://pkg.go.dev/github.com/neatplatform/mint/grace) — graceful startup and shutdown.
+  - [`grpctest`](https://pkg.go.dev/github.com/neatplatform/mint/grpctest) — test doubles for gRPC server and client streams.
+  - [`health`](https://pkg.go.dev/github.com/neatplatform/mint/health) — readiness and liveness checks.
+  - [`httpx`](https://pkg.go.dev/github.com/neatplatform/mint/httpx) — HTTP server/client extensions.
   - [`ptr`](https://pkg.go.dev/github.com/neatplatform/mint/ptr) — pointer helpers.
+  - [`queue`](https://pkg.go.dev/github.com/neatplatform/mint/queue) — in-memory queuing.
+  - [`telemetry`](https://pkg.go.dev/github.com/neatplatform/mint/telemetry) — OpenTelemetry logs, metrics, and traces.
 
 Each package has its own *README* with usage details and examples.
