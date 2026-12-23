@@ -20,6 +20,7 @@ import (
 	grpccodes "google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 
+	"github.com/neatplatform/mint/grpctest"
 	"github.com/neatplatform/mint/telemetry"
 )
 
@@ -367,7 +368,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:  false,
 			expectedError:      "",
@@ -389,7 +390,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation: false,
 			expectedError:     "",
@@ -448,7 +449,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:  true,
 			expectedError:      "",
@@ -468,7 +469,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:   true,
 			expectedError:       "",
@@ -491,7 +492,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:  true,
 			expectedError:      "",
@@ -511,7 +512,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:  true,
 			expectedError:      "",
@@ -531,7 +532,7 @@ func TestClientInterceptor_Stream(t *testing.T) {
 			callOpts:   []grpc.CallOption{},
 			streamer: func(context.Context, *grpc.StreamDesc, *grpc.ClientConn, string, ...grpc.CallOption) (grpc.ClientStream, error) {
 				time.Sleep(time.Millisecond)
-				return &SpyClientStream{}, nil
+				return &grpctest.SpyClientStream{}, nil
 			},
 			expectObservation:  true,
 			expectedError:      "",
@@ -610,7 +611,7 @@ func TestNewObservableClientStream(t *testing.T) {
 	}{
 		{
 			name:    "WithClientStream",
-			cs:      &SpyClientStream{},
+			cs:      &grpctest.SpyClientStream{},
 			desc:    &grpc.StreamDesc{},
 			metrics: newClientMetrics(meter),
 			opts: metric.WithAttributes(
@@ -621,7 +622,7 @@ func TestNewObservableClientStream(t *testing.T) {
 		{
 			name: "WithObservableClientStream",
 			cs: &observableClientStream{
-				ClientStream: &SpyClientStream{},
+				ClientStream: &grpctest.SpyClientStream{},
 			},
 			desc:    &grpc.StreamDesc{},
 			metrics: newClientMetrics(meter),
@@ -660,8 +661,8 @@ func TestObservableClientStream_Context(t *testing.T) {
 		{
 			name: "WithoutExplicitContext",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					ContextCalls: []SpyClientStream_ContextCall{
+				ClientStream: &grpctest.SpyClientStream{
+					ContextCalls: []grpctest.SpyClientStream_ContextCall{
 						{OutContext: context.Background()},
 					},
 				},
@@ -671,8 +672,8 @@ func TestObservableClientStream_Context(t *testing.T) {
 		{
 			name: "WithExplicitContext",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					ContextCalls: []SpyClientStream_ContextCall{
+				ClientStream: &grpctest.SpyClientStream{
+					ContextCalls: []grpctest.SpyClientStream_ContextCall{
 						{OutContext: context.Background()},
 					},
 				},
@@ -701,8 +702,8 @@ func TestObservableClientStream_SendMsg(t *testing.T) {
 		{
 			name: "Success",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					SendMsgCalls: []SpyClientStream_SendMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					SendMsgCalls: []grpctest.SpyClientStream_SendMsgCall{
 						{},
 					},
 				},
@@ -718,8 +719,8 @@ func TestObservableClientStream_SendMsg(t *testing.T) {
 		{
 			name: "WithError_EOF",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					SendMsgCalls: []SpyClientStream_SendMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					SendMsgCalls: []grpctest.SpyClientStream_SendMsgCall{
 						{OutError: io.EOF},
 					},
 				},
@@ -736,8 +737,8 @@ func TestObservableClientStream_SendMsg(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					SendMsgCalls: []SpyClientStream_SendMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					SendMsgCalls: []grpctest.SpyClientStream_SendMsgCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -778,8 +779,8 @@ func TestObservableClientStream_RecvMsg(t *testing.T) {
 		{
 			name: "Success_WithServerStreaming",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					RecvMsgCalls: []SpyClientStream_RecvMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					RecvMsgCalls: []grpctest.SpyClientStream_RecvMsgCall{
 						{},
 					},
 				},
@@ -797,8 +798,8 @@ func TestObservableClientStream_RecvMsg(t *testing.T) {
 		{
 			name: "Success_WithoutServerStreaming",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					RecvMsgCalls: []SpyClientStream_RecvMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					RecvMsgCalls: []grpctest.SpyClientStream_RecvMsgCall{
 						{},
 					},
 				},
@@ -814,8 +815,8 @@ func TestObservableClientStream_RecvMsg(t *testing.T) {
 		{
 			name: "WithError_EOF",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					RecvMsgCalls: []SpyClientStream_RecvMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					RecvMsgCalls: []grpctest.SpyClientStream_RecvMsgCall{
 						{OutError: io.EOF},
 					},
 				},
@@ -832,8 +833,8 @@ func TestObservableClientStream_RecvMsg(t *testing.T) {
 		{
 			name: "WithError",
 			s: &observableClientStream{
-				ClientStream: &SpyClientStream{
-					RecvMsgCalls: []SpyClientStream_RecvMsgCall{
+				ClientStream: &grpctest.SpyClientStream{
+					RecvMsgCalls: []grpctest.SpyClientStream_RecvMsgCall{
 						{OutError: errors.New("connection failed")},
 					},
 				},
@@ -860,125 +861,4 @@ func TestObservableClientStream_RecvMsg(t *testing.T) {
 			}
 		})
 	}
-}
-
-// -------------------------------------------------- Test Doubles --------------------------------------------------
-
-type (
-	SpyClientStream struct {
-		HeaderIndex int
-		HeaderCalls []SpyClientStream_HeaderCall
-
-		TrailerIndex int
-		TrailerCalls []SpyClientStream_TrailerCall
-
-		CloseSendIndex int
-		CloseSendCalls []SpyClientStream_CloseSendCall
-
-		ContextIndex int
-		ContextCalls []SpyClientStream_ContextCall
-
-		SendMsgIndex int
-		SendMsgCalls []SpyClientStream_SendMsgCall
-
-		RecvMsgIndex int
-		RecvMsgCalls []SpyClientStream_RecvMsgCall
-	}
-
-	SpyClientStream_HeaderCall struct {
-		OutMD    metadata.MD
-		OutError error
-	}
-
-	SpyClientStream_TrailerCall struct {
-		OutMD metadata.MD
-	}
-
-	SpyClientStream_CloseSendCall struct {
-		OutError error
-	}
-
-	SpyClientStream_ContextCall struct {
-		OutContext context.Context
-	}
-
-	SpyClientStream_SendMsgCall struct {
-		InMsg    any
-		OutError error
-	}
-
-	SpyClientStream_RecvMsgCall struct {
-		InMsg    any
-		OutError error
-	}
-)
-
-func (s *SpyClientStream) Header() (metadata.MD, error) {
-	if s.HeaderIndex >= len(s.HeaderCalls) {
-		panic("Header called more times than expected")
-	}
-
-	i := s.HeaderIndex
-	s.HeaderIndex++
-
-	return s.HeaderCalls[i].OutMD, s.HeaderCalls[i].OutError
-}
-
-func (s *SpyClientStream) Trailer() metadata.MD {
-	if s.TrailerIndex >= len(s.TrailerCalls) {
-		panic("Trailer called more times than expected")
-	}
-
-	i := s.TrailerIndex
-	s.TrailerIndex++
-
-	return s.TrailerCalls[i].OutMD
-}
-
-func (s *SpyClientStream) CloseSend() error {
-	if s.CloseSendIndex >= len(s.CloseSendCalls) {
-		panic("CloseSend called more times than expected")
-	}
-
-	i := s.CloseSendIndex
-	s.CloseSendIndex++
-
-	return s.CloseSendCalls[i].OutError
-}
-
-func (s *SpyClientStream) Context() context.Context {
-	if s.ContextIndex >= len(s.ContextCalls) {
-		panic("Context called more times than expected")
-	}
-
-	i := s.ContextIndex
-	s.ContextIndex++
-
-	return s.ContextCalls[i].OutContext
-}
-
-func (s *SpyClientStream) SendMsg(msg any) error {
-	if s.SendMsgIndex >= len(s.SendMsgCalls) {
-		panic("SendMsg called more times than expected")
-	}
-
-	i := s.SendMsgIndex
-	s.SendMsgIndex++
-
-	s.SendMsgCalls[i].InMsg = msg
-
-	return s.SendMsgCalls[i].OutError
-}
-
-func (s *SpyClientStream) RecvMsg(msg any) error {
-	if s.RecvMsgIndex >= len(s.RecvMsgCalls) {
-		panic("RecvMsg called more times than expected")
-	}
-
-	i := s.RecvMsgIndex
-	s.RecvMsgIndex++
-
-	s.RecvMsgCalls[i].InMsg = msg
-
-	return s.RecvMsgCalls[i].OutError
 }
