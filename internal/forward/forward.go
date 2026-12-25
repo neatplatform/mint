@@ -355,7 +355,7 @@ func writeRecord(w *msgp.Writer, r Record) error {
 }
 
 // writeValue encodes v by type-switching on its concrete type and calling the matching msgp.Writer method,
-// avoiding msgp's reflection-based encoding for interface{} values (WriteIntf).
+// avoiding msgp's reflection-based encoding for any values (WriteIntf).
 func writeValue(w *msgp.Writer, v any) error {
 	switch val := v.(type) {
 	case nil:

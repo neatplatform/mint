@@ -8,7 +8,7 @@ import (
 
 // Populate receives the pointer to a struct and populates all fields, including the nested fields, with random values.
 // If skipUnsupported set to false, an error will be returned in case a type is not supported.
-func Populate(s interface{}, skipUnsupported bool) error {
+func Populate(s any, skipUnsupported bool) error {
 	val, err := validateStruct(s)
 	if err != nil {
 		return err
@@ -17,7 +17,7 @@ func Populate(s interface{}, skipUnsupported bool) error {
 	return iterateOnFields(val, skipUnsupported, set)
 }
 
-func validateStruct(s interface{}) (reflect.Value, error) {
+func validateStruct(s any) (reflect.Value, error) {
 	if s == nil {
 		return reflect.Value{}, errors.New("nil: you should pass a pointer to a struct type")
 	}
@@ -182,7 +182,7 @@ func set(v reflect.Value) error {
 }
 
 func generate(t reflect.Type) (reflect.Value, error) {
-	var x interface{}
+	var x any
 
 	switch t.Kind() {
 	case reflect.String:

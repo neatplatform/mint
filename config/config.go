@@ -34,13 +34,13 @@ const (
 // Update represents a configuration field that received a new value.
 type Update struct {
 	Name  string
-	Value interface{}
+	Value any
 }
 
 // Pick reads values for exported fields of a struct from either command-line flags, environment variables, or configuration files.
 // Default values can also be specified.
 // You should pass the pointer to a struct for config; otherwise you will get an error.
-func Pick(config interface{}, opts ...Option) error {
+func Pick(config any, opts ...Option) error {
 	c := readerFromEnv()
 	for _, opt := range opts {
 		opt(c)

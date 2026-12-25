@@ -133,7 +133,7 @@ type Struct struct {
 func TestPopulate(t *testing.T) {
 	tests := []struct {
 		name            string
-		s               interface{}
+		s               any
 		skipUnsupported bool
 		expectedError   error
 	}{
@@ -191,7 +191,7 @@ func TestPopulate(t *testing.T) {
 func TestValidateStruct(t *testing.T) {
 	tests := []struct {
 		name          string
-		v             interface{}
+		v             any
 		expectedError error
 	}{
 		{
@@ -234,7 +234,7 @@ func TestValidateStruct(t *testing.T) {
 func TestIterateOnFields(t *testing.T) {
 	tests := []struct {
 		name               string
-		v                  interface{}
+		v                  any
 		skipUnsupported    bool
 		expectedError      error
 		expectedFieldCount int
@@ -283,7 +283,7 @@ func TestIsTypeSupported(t *testing.T) {
 
 	tests := []struct {
 		name              string
-		v                 interface{}
+		v                 any
 		expectedSupported bool
 	}{
 		{"String", s.String, true},
@@ -406,7 +406,7 @@ func TestIsTypeSupported(t *testing.T) {
 func TestIsStructSupported(t *testing.T) {
 	tests := []struct {
 		name     string
-		v        interface{}
+		v        any
 		expected bool
 	}{
 		{"NotSupported", struct{}{}, false},
@@ -426,7 +426,7 @@ func TestIsStructSupported(t *testing.T) {
 func TestIsInterfaceSupported(t *testing.T) {
 	tests := []struct {
 		name     string
-		v        interface{}
+		v        any
 		expected bool
 	}{
 		{"NotSupported", errors.New(""), false},
@@ -508,7 +508,7 @@ func TestSet(t *testing.T) {
 func TestGenerate(t *testing.T) {
 	tests := []struct {
 		name          string
-		v             interface{}
+		v             any
 		expectedError error
 	}{
 		{"String", "", nil},

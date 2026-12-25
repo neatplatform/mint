@@ -161,7 +161,7 @@ func TestGetFlagValue(t *testing.T) {
 func TestValidateStruct(t *testing.T) {
 	tests := []struct {
 		name          string
-		s             interface{}
+		s             any
 		expectedError error
 	}{
 		{
@@ -202,7 +202,7 @@ func TestIsTypeSupported(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		field    interface{}
+		field    any
 		expected bool
 	}{
 		{"String", "content", true},

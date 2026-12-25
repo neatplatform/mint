@@ -125,7 +125,7 @@ func getFlagValue(flagName string) string {
 	return ""
 }
 
-func validateStruct(s interface{}) (reflect.Value, error) {
+func validateStruct(s any) (reflect.Value, error) {
 	v := reflect.ValueOf(s) // reflect.Value --> v.Type(), v.Kind(), v.NumField()
 	t := reflect.TypeOf(s)  // reflect.Type --> t.Name(), t.Kind(), t.NumField()
 

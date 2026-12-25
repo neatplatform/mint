@@ -443,7 +443,7 @@ func TestReaderLog(t *testing.T) {
 		r         *reader
 		verbosity uint
 		msg       string
-		args      []interface{}
+		args      []any
 	}{
 		{
 			"WithoutDebug",
@@ -697,7 +697,7 @@ func TestNotifySubscribers(t *testing.T) {
 		name           string
 		r              *reader
 		fieldName      string
-		fieldValue     interface{}
+		fieldValue     any
 		expectedUpdate Update
 	}{
 		{
@@ -765,7 +765,7 @@ func TestIterateOnFields(t *testing.T) {
 	tests := []struct {
 		name                 string
 		r                    *reader
-		s                    interface{}
+		s                    any
 		expectedFieldNames   []string
 		expectedFlagNames    []string
 		expectedEnvNames     []string
@@ -843,7 +843,7 @@ func TestRegisterFlags(t *testing.T) {
 	tests := []struct {
 		name          string
 		r             *reader
-		s             interface{}
+		s             any
 		expectedError error
 		expectedFlags []string
 	}{
@@ -906,8 +906,8 @@ func TestReadFields(t *testing.T) {
 		envs     []env
 		files    []file
 		r        *reader
-		s        interface{}
-		expected interface{}
+		s        any
+		expected any
 	}{
 		{
 			"Empty",

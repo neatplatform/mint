@@ -83,7 +83,7 @@ func main() {
 	})
 
 	// Create the gRPC file server and the HTTP metrics server.
-	fileServer := newFileServer("file-server", addr, si, probe)
+	fileServer := newFileServer("file-server", addr, si)
 	metricsServer := newMetricsServer("metrics-server", metricsAddr, probe.ServeHTTP)
 
 	// Register the servers so they can be started and shut down gracefully on termination signals.
@@ -142,7 +142,7 @@ type FileServer struct {
 }
 
 // newFileServer creates a new FileServer listening on addr.
-func newFileServer(name, addr string, si *telegrpc.ServerInterceptor, probe telemetry.Probe) *FileServer {
+func newFileServer(name, addr string, si *telegrpc.ServerInterceptor) *FileServer {
 	server := grpc.NewServer(
 		grpc.UnaryInterceptor(si.Unary()),
 		grpc.StreamInterceptor(si.Stream()),
