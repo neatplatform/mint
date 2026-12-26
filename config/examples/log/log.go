@@ -48,7 +48,7 @@ func (l *Logger) Debug(v ...any) {
 }
 
 // Debugf logs in debug level.
-func (l *Logger) Debugf(format string, args ...interface{}) {
+func (l *Logger) Debugf(format string, args ...any) {
 	if l.level >= Debug {
 		log.Printf(format, args...)
 	}
@@ -62,7 +62,7 @@ func (l *Logger) Info(v ...any) {
 }
 
 // Infof logs in info level.
-func (l *Logger) Infof(format string, args ...interface{}) {
+func (l *Logger) Infof(format string, args ...any) {
 	if l.level >= Info {
 		log.Printf(format, args...)
 	}
@@ -76,7 +76,7 @@ func (l *Logger) Warn(v ...any) {
 }
 
 // Warnf logs in warn level.
-func (l *Logger) Warnf(format string, args ...interface{}) {
+func (l *Logger) Warnf(format string, args ...any) {
 	if l.level >= Warn {
 		log.Printf(format, args...)
 	}
@@ -90,7 +90,7 @@ func (l *Logger) Error(v ...any) {
 }
 
 // Errorf logs in error level.
-func (l *Logger) Errorf(format string, args ...interface{}) {
+func (l *Logger) Errorf(format string, args ...any) {
 	if l.level >= Error {
 		log.Printf(format, args...)
 	}

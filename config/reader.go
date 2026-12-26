@@ -139,7 +139,7 @@ func (r *reader) String() string {
 	return strings.Join(strs, " + ")
 }
 
-func (r *reader) log(verbosity uint, msg string, args ...interface{}) {
+func (r *reader) log(verbosity uint, msg string, args ...any) {
 	if verbosity <= r.debug {
 		log.Printf(msg+"\n", args...)
 	}
@@ -193,7 +193,7 @@ func (r *reader) getFieldValue(fieldName, flagName, envName, fileEnvName string)
 }
 
 // notifySubscribers sends an update to every subscriber channel in a new go routine.
-func (r *reader) notifySubscribers(name string, value interface{}) {
+func (r *reader) notifySubscribers(name string, value any) {
 	if len(r.subscribers) == 0 {
 		return
 	}

@@ -211,7 +211,7 @@ func TestPick(t *testing.T) {
 		args           []string
 		envs           []env
 		files          []file
-		config         interface{}
+		config         any
 		opts           []Option
 		expectedError  error
 		expectedConfig *config
