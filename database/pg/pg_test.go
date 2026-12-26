@@ -1,6 +1,14 @@
 package pg
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 	"uuid"
@@ -111,6 +119,26 @@ func TestConfig_PoolConfig(t *testing.T) {
 			expectedError: "invalid config: MinConns cannot be greater than MaxConns",
 		},
 		{
+			name: "SSLCertWithoutSSLKey",
+			c: Config{
+				Host:     "localhost",
+				User:     "postgres",
+				Database: "files",
+				SSLCert:  "client.crt",
+			},
+			expectedError: "invalid config: SSLCert and SSLKey must be set together",
+		},
+		{
+			name: "SSLKeyWithoutSSLCert",
+			c: Config{
+				Host:     "localhost",
+				User:     "postgres",
+				Database: "files",
+				SSLKey:   "client.key",
+			},
+			expectedError: "invalid config: SSLCert and SSLKey must be set together",
+		},
+		{
 			name: "InvalidSSLMode",
 			c: Config{
 				Host:     "localhost",
@@ -122,7 +150,7 @@ func TestConfig_PoolConfig(t *testing.T) {
 			expectedError: "invalid config: sslmode is invalid",
 		},
 		{
-			name: "Defaults",
+			name: "WithRequiredFields",
 			c: Config{
 				Host:     "localhost",
 				User:     "postgres",
@@ -138,7 +166,7 @@ func TestConfig_PoolConfig(t *testing.T) {
 			expectedMaxConns: 0, // Checked against the pgx default below.
 		},
 		{
-			name: "AllFields",
+			name: "WithOptionalFields",
 			c: Config{
 				Host:            "db.example.com",
 				Port:            6543,
@@ -200,4 +228,118 @@ func TestConfig_PoolConfig(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestConfig_PoolConfig_WithSSL(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "ssl-files")
+	assert.NoError(t, os.Mkdir(dir, 0700))
+
+	certFile, keyFile := writeCertificate(t, dir)
+	missingFile := filepath.Join(dir, "missing.pem")
+
+	tests := []struct {
+		name          string
+		rootCert      string
+		cert          string
+		key           string
+		expectedError string
+	}{
+		{
+			name:     "RootCertOnly",
+			rootCert: certFile,
+		},
+		{
+			name: "ClientCertOnly",
+			cert: certFile,
+			key:  keyFile,
+		},
+		{
+			name:     "AllFiles",
+			rootCert: certFile,
+			cert:     certFile,
+			key:      keyFile,
+		},
+		{
+			name:          "MissingRootCertFile",
+			rootCert:      missingFile,
+			expectedError: "invalid config: unable to read CA file",
+		},
+		{
+			name:          "MissingCertFile",
+			cert:          missingFile,
+			key:           keyFile,
+			expectedError: "invalid config: unable to read cert",
+		},
+		{
+			name:          "MissingKeyFile",
+			cert:          certFile,
+			key:           missingFile,
+			expectedError: "invalid config: unable to read sslkey",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			c := Config{
+				Host:        "localhost",
+				User:        "postgres",
+				Database:    "test",
+				SSLMode:     "verify-full",
+				SSLRootCert: tc.rootCert,
+				SSLCert:     tc.cert,
+				SSLKey:      tc.key,
+			}
+
+			config, err := c.PoolConfig()
+
+			if tc.expectedError != "" {
+				assert.Nil(t, config)
+				assert.ErrorContains(t, err, tc.expectedError)
+			} else {
+				assert.NoError(t, err)
+				assert.NotNil(t, config)
+				assert.NotNil(t, config.ConnConfig)
+				assert.NotNil(t, config.ConnConfig.TLSConfig)
+			}
+		})
+	}
+}
+
+// -------------------------------------------------- Test Helpers --------------------------------------------------
+
+// writeCertificate writes a self-signed certificate and its private key to dir as PEM files and returns their paths.
+func writeCertificate(t *testing.T, dir string) (string, string) {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	assert.NoError(t, err)
+
+	template := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+
+	certBytes, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	assert.NoError(t, err)
+
+	keyBytes, err := x509.MarshalPKCS8PrivateKey(key)
+	assert.NoError(t, err)
+
+	certFile := filepath.Join(dir, "client.crt")
+	keyFile := filepath.Join(dir, "client.key")
+
+	assert.NoError(t, os.WriteFile(
+		certFile,
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: certBytes}),
+		0600,
+	))
+
+	assert.NoError(t, os.WriteFile(
+		keyFile,
+		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyBytes}),
+		0600,
+	))
+
+	return certFile, keyFile
 }
