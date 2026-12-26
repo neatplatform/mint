@@ -63,9 +63,10 @@ type Config struct {
 	Password string // Password of the user.
 	Database string // Name of the database to connect to (Required).
 
-	// SSLMode is the libpq sslmode setting: disable, allow, prefer, require, verify-ca, or verify-full.
-	// Defaults to prefer.
-	SSLMode string
+	SSLMode     string // libpq sslmode (e.g., disable, require, verify-full). Defaults to prefer.
+	SSLRootCert string // Path to the PEM file with the CA certificates used to verify the server certificate.
+	SSLCert     string // Path to the PEM file with the client certificate. Must be set together with SSLKey.
+	SSLKey      string // Path to the PEM file with the private key of the client certificate. Must be set together with SSLCert.
 
 	ConnectTimeout  time.Duration // Maximum time to wait when establishing a single connection.
 	MaxConns        int32         // Maximum number of connections in the pool.
@@ -87,6 +88,10 @@ func (c Config) validate() error {
 
 	if c.Database == "" {
 		errs = append(errs, errors.New("Database is required")) //nolint:staticcheck
+	}
+
+	if (c.SSLCert == "") != (c.SSLKey == "") {
+		errs = append(errs, errors.New("SSLCert and SSLKey must be set together")) //nolint:staticcheck
 	}
 
 	if c.ConnectTimeout < 0 {
@@ -138,9 +143,28 @@ func (c Config) PoolConfig() (*pgxpool.Config, error) {
 		Path:   "/" + c.Database,
 	}
 
+	// Pass the SSL settings as query parameters.
+	// Unset ones are omitted so that pgx applies its own defaults.
+	q := url.Values{}
+
 	if c.SSLMode != "" {
-		u.RawQuery = url.Values{"sslmode": {c.SSLMode}}.Encode()
+		q.Set("sslmode", c.SSLMode)
 	}
+
+	if c.SSLRootCert != "" {
+		q.Set("sslrootcert", c.SSLRootCert)
+	}
+
+	if c.SSLCert != "" {
+		q.Set("sslcert", c.SSLCert)
+	}
+
+	if c.SSLKey != "" {
+		q.Set("sslkey", c.SSLKey)
+	}
+
+	// Encode escapes reserved characters in the values.
+	u.RawQuery = q.Encode()
 
 	config, err := pgxpool.ParseConfig(u.String())
 	if err != nil {
