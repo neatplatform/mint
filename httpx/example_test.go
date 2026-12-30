@@ -79,6 +79,23 @@ func ExampleServerError() {
 	fmt.Printf("Body:   %s\n", rec.Body)
 }
 
+func ExampleErrorJSON() {
+	handler := func(w http.ResponseWriter, _ *http.Request) {
+		err := httpx.NewServerError(errors.New("product not found"), http.StatusNotFound)
+		if err := httpx.ErrorJSON(w, err); err != nil {
+			fmt.Printf("Error: %s\n", err)
+		}
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/products/69", nil)
+	rec := httptest.NewRecorder()
+
+	handler(rec, req)
+
+	fmt.Printf("Status: %d\n", rec.Code)
+	fmt.Printf("Body:   %s\n", rec.Body)
+}
+
 func ExampleMiddleware() {
 	m := &loggingMiddleware{}
 	handler := m.Wrap(func(w http.ResponseWriter, r *http.Request) {

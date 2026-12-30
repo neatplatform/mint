@@ -127,6 +127,23 @@ func main() {
 }
 ```
 
+`Error` responds with plain text and sends the message of any error to the client.
+
+For JSON APIs, use `ErrorJSON` instead. It responds with `{"message": "..."}`, which `NewClientError` understands.
+Only the message of a `ServerError` is sent to the client.
+Any other error results in a generic `500 Internal Server Error`, so log it before responding.
+
+```go
+resp, err := Greet(&GreetRequest{Name: name})
+if err != nil {
+  log.Printf("Error greeting: %s", err)
+  if err := httpx.ErrorJSON(w, err); err != nil {
+    log.Printf("Error responding: %s", err)
+  }
+  return
+}
+```
+
 ### `Middleware`
 
 ```go
